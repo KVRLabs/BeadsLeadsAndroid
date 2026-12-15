@@ -255,13 +255,17 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
     } }
 }
 
+/** The sizes of a point next to a bead: closed, and open for one to land on */
+private const val CLOSED = 0.3f
+private const val OPEN = 0.92f
+
 /** The nine points. Those the bead in hand can reach open up, the one under it lights up, and a hint pulses. */
 @Composable
 private fun Points(stage: Stage, open: List<Int>, target: Int?, hint: Move?) {
     val pulse = rememberInfiniteTransition(label = "hint")
     val beat by pulse.animateFloat(0f, 1f, infiniteRepeatable(tween(600), RepeatMode.Reverse), label = "beat")
     val sizes = Beads.POINTS.map { point ->
-        animateFloatAsState(if (point == target) 1.12f else if (point in open || point == hint?.to) 0.92f else 0.3f, tween(150), label = "point")
+        animateFloatAsState(if (point == target) 1.12f else if (point in open || point == hint?.to) OPEN else CLOSED, tween(150), label = "point")
     }
     Canvas(Modifier.fillMaxSize()) {
         Beads.POINTS.forEach { point ->
@@ -274,11 +278,15 @@ private fun Points(stage: Stage, open: List<Int>, target: Int?, hint: Move?) {
                     drawCircle(Candy.Ink, r * grow, at)
                     drawCircle(Candy.Yellow, r * grow - line, at)
                 }
-                point in open -> {
-                    drawCircle(Color.White.copy(alpha = 0.55f), r, at)
-                    drawCircle(Candy.Ink.copy(alpha = 0.6f), r - line / 2, at, style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 2, line * 1.6f))))
+                else -> {
+                    // The dot and the ring fade into each other, so the dot is never seen large as a point closes
+                    val opened = ((sizes[point].value - CLOSED) / (OPEN - CLOSED)).coerceIn(0f, 1f)
+                    if (opened < 1) drawCircle(Candy.Ink.copy(alpha = 1 - opened), stage.bead / 2 * CLOSED, at)
+                    if (opened > 0) {
+                        drawCircle(Color.White.copy(alpha = 0.55f * opened), r, at)
+                        drawCircle(Candy.Ink.copy(alpha = 0.6f * opened), r - line / 2, at, style = Stroke(line, pathEffect = PathEffect.dashPathEffect(floatArrayOf(line * 2, line * 1.6f))))
+                    }
                 }
-                else -> drawCircle(Candy.Ink, r, at)
             }
         }
     }
