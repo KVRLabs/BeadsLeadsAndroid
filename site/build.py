@@ -1,0 +1,106 @@
+"""Builds the website into _site: python3 site/build.py
+
+The store texts come from store/listing and the policies from site/privacy, so each is written once.
+"""
+import html
+import shutil
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / "_site"
+APPGALLERY = ""  # The game's AppGallery link, once it is published
+
+TEXT = {
+    "en": dict(name="English", dir="ltr", home="Home", privacy="Privacy policy", soon="Coming soon to AppGallery", get="Get it on AppGallery", shots="Screenshots", video="Watch the video", by="Made by KVR Lab"),
+    "fr": dict(name="Français", dir="ltr", home="Accueil", privacy="Politique de confidentialité", soon="Bientôt sur AppGallery", get="Disponible sur AppGallery", shots="Captures d'écran", video="Voir la vidéo", by="Créé par KVR Lab"),
+    "ar": dict(name="العربية", dir="rtl", home="الرئيسية", privacy="سياسة الخصوصية", soon="قريبًا على AppGallery", get="حمّلها من AppGallery", shots="صور من اللعبة", video="شاهد الفيديو", by="من KVR Lab"),
+}
+
+
+def folder(lang: str, page: str) -> str:
+    return ("" if lang == "en" else f"{lang}/") + page
+
+
+def layout(lang: str, page: str, title: str, description: str, body: str) -> None:
+    t = TEXT[lang]
+    path = folder(lang, page)
+    up = "../" * path.count("/") or "./"
+    languages = "".join(
+        f'<a href="{up}{folder(k, page)}" lang="{k}" hreflang="{k}"{" aria-current=page" if k == lang else ""}>{v["name"]}</a>'
+        for k, v in TEXT.items()
+    )
+    alternates = "".join(f'<link rel="alternate" hreflang="{k}" href="{up}{folder(k, page)}">' for k in TEXT)
+    link = f'<a href="{up}{folder(lang, "")}">{t["home"]}</a>' if page else f'<a href="{up}{folder(lang, "privacy/")}">{t["privacy"]}</a>'
+    (OUT / path).mkdir(parents=True, exist_ok=True)
+    (OUT / path / "index.html").write_text(f"""<!DOCTYPE html>
+<html lang="{lang}" dir="{t["dir"]}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(title)}</title>
+<meta name="description" content="{html.escape(description)}">
+<meta name="theme-color" content="#FFC765">
+<link rel="icon" href="{up}assets/icon.png">
+{alternates}
+<link rel="stylesheet" href="{up}assets/style.css">
+</head>
+<body>
+<nav>{languages}</nav>
+{body.replace("{up}", up)}
+<footer><img src="{up}assets/kvr-lab.svg" alt="" width="40" height="40"><span>{t["by"]}</span>{link}</footer>
+</body>
+</html>
+""", encoding="utf-8")
+
+
+def described(text: str) -> str:
+    """The store text as HTML: the opening line, then a heading and its text in each part. The last line is in the footer."""
+    intro, *sections = text.strip().split("\n\n")
+    out = [f'<p class="lead">{html.escape(intro)}</p><div class="cards">']
+    for section in sections[:-1]:
+        heading, *lines = section.split("\n")
+        points = [f"<li>{html.escape(line[2:])}</li>" for line in lines if line.startswith("• ")]
+        rest = "".join(f"<p>{html.escape(line)}</p>" for line in lines if not line.startswith("• "))
+        out.append(f"<section><h2>{html.escape(heading)}</h2>{rest}{'<ul>' + ''.join(points) + '</ul>' if points else ''}</section>")
+    return "".join(out) + "</div>"
+
+
+def main() -> None:
+    shutil.rmtree(OUT, ignore_errors=True)
+    assets = OUT / "assets"
+    assets.mkdir(parents=True)
+    for source, name in {
+        "site/style.css": "style.css",
+        "store/icon/icon-216.png": "icon.png",
+        "store/logo/beadsleads-logo.svg": "logo.svg",
+        "store/kvr-labs/kvr-labs-mark.svg": "kvr-lab.svg",
+        "store/banner/banner-1024x500.png": "banner.png",
+        "store/video/promotion-1600x1200.mp4": "video.mp4",
+        "app/src/main/res/font/fredoka.ttf": "fredoka.ttf",
+        "app/src/main/res/font/baloo_arabic.ttf": "baloo_arabic.ttf",
+        "licenses/Fredoka-OFL.txt": "Fredoka-OFL.txt",
+        "licenses/BalooBhaijaan2-OFL.txt": "BalooBhaijaan2-OFL.txt",
+    }.items():
+        shutil.copy(ROOT / source, assets / name)
+
+    for lang, t in TEXT.items():
+        listing = ROOT / "store/listing" / lang
+        short = (listing / "short.txt").read_text(encoding="utf-8").strip()
+        shots = sorted((ROOT / "store/screenshots" / lang).glob("*.png"))
+        (assets / lang).mkdir()
+        for shot in shots:
+            shutil.copy(shot, assets / lang / shot.name)
+        pictures = "".join(f'<img src="{{up}}assets/{lang}/{s.name}" alt="" width="1080" height="1920" loading="lazy">' for s in shots)
+        store = f'<a class="button" href="{html.escape(APPGALLERY)}">{t["get"]}</a>' if APPGALLERY else f'<p class="button soon">{t["soon"]}</p>'
+        layout(lang, "", "BeadsLeads", short, f"""<header><h1><img src="{{up}}assets/logo.svg" alt="BeadsLeads" width="400" height="312"></h1><p class="tagline">{html.escape(short)}</p>{store}</header>
+<main>
+<h2 class="title">{t["shots"]}</h2><div class="shots" tabindex="0" role="region" aria-label="{t["shots"]}">{pictures}</div>
+<article>{described((listing / "description.txt").read_text(encoding="utf-8"))}</article>
+<h2 class="title">{t["video"]}</h2><video controls preload="none" poster="{{up}}assets/banner.png" src="{{up}}assets/video.mp4" aria-label="{t["video"]}"></video>
+</main>""")
+        policy = (ROOT / "site/privacy" / f"{lang}.html").read_text(encoding="utf-8")
+        layout(lang, "privacy/", f'{t["privacy"]} · BeadsLeads', t["privacy"], f'<main class="policy"><a href="{{up}}{folder(lang, "")}"><img class="small" src="{{up}}assets/logo.svg" alt="BeadsLeads" width="400" height="312"></a><article>{policy}</article></main>')
+
+
+if __name__ == "__main__":
+    main()
