@@ -60,22 +60,31 @@ val Background.scene get() = when (this) {
 fun Scenery(scene: Scene, modifier: Modifier = Modifier) {
     Spacer(
         modifier.drawWithCache {
-            val sky = Brush.verticalGradient(scene.sky)
-            val sun = Offset(size.width / 2, size.height * 0.26f)
-            val glow = Brush.radialGradient(listOf(Color.White.copy(alpha = if (scene in DARK) 0.14f else 0.55f), Color.Transparent), sun, size.maxDimension * 0.5f)
-            val hills = scene.hills.mapIndexed { i, color -> hill(size, 0.70f + i * 0.1f, 0.035f, 1.1f + i * 0.35f, 0.6f + i * 2.1f) to color }
-            // The same places every time, so nothing jumps when the screen is drawn again
-            val random = Random(7)
-            val bits = List(26) { Triple(Offset(random.nextFloat() * size.width, random.nextFloat() * size.height), 0.6f + random.nextFloat() * 0.8f, random.nextFloat() * 360) }
-            onDrawBehind {
-                drawRect(sky)
-                drawRect(glow)
-                if (scene == Scene.Sunset) rays(sun, size.maxDimension * 0.75f)
-                hills.forEach { (path, color) -> drawPath(path, color) }
-                bits.forEach { (at, scale, turn) -> bit(scene, at, scale, turn) }
-            }
+            val art = SceneryArt(scene, size)
+            onDrawBehind { with(art) { draw() } }
         },
     )
+}
+
+/** A scene worked out once for a size, to draw again and again */
+internal class SceneryArt(private val scene: Scene, size: Size) {
+    private val sky = Brush.verticalGradient(scene.sky, 0f, size.height)
+    private val sun = Offset(size.width / 2, size.height * 0.26f)
+    private val glow = Brush.radialGradient(listOf(Color.White.copy(alpha = if (scene in DARK) 0.14f else 0.55f), Color.Transparent), sun, size.maxDimension * 0.5f)
+    private val hills = scene.hills.mapIndexed { i, color -> hill(size, 0.70f + i * 0.1f, 0.035f, 1.1f + i * 0.35f, 0.6f + i * 2.1f) to color }
+
+    /** The same places every time, so nothing jumps when the screen is drawn again */
+    private val bits = Random(7).let { random ->
+        List(26) { Triple(Offset(random.nextFloat() * size.width, random.nextFloat() * size.height), 0.6f + random.nextFloat() * 0.8f, random.nextFloat() * 360) }
+    }
+
+    fun DrawScope.draw() {
+        drawRect(sky)
+        drawRect(glow)
+        if (scene == Scene.Sunset) rays(sun, size.maxDimension * 0.75f)
+        hills.forEach { (path, color) -> drawPath(path, color) }
+        bits.forEach { (at, scale, turn) -> bit(scene, at, scale, turn) }
+    }
 }
 
 /** Skies the sun would look wrong in */
@@ -138,23 +147,22 @@ val BoardStyle.colors get() = when (this) {
 
 /** The board, with its lines carved in. The points are the game's to draw. */
 @Composable
-fun BoardArt(style: BoardStyle, modifier: Modifier = Modifier) {
-    val colors = style.colors
-    Canvas(modifier) {
-        val side = size.minDimension
-        val line = (side * 0.018f).coerceAtLeast(2.dp.toPx())
-        fun slab(inset: Float, brush: Brush) = drawRoundRect(brush, Offset(inset, inset), Size(side - 2 * inset, side - 2 * inset), CornerRadius(side * 0.11f - inset))
-        drawRoundRect(Candy.Ink, size = Size(side, side), cornerRadius = CornerRadius(side * 0.11f))
-        // A light edge on top and a dark one below make it thick
-        slab(line, Brush.verticalGradient(listOf(colors.shine, colors.shade)))
-        slab(line * 2, Brush.verticalGradient(listOf(colors.face, colors.faceEnd)))
+fun BoardArt(style: BoardStyle, modifier: Modifier = Modifier) = Canvas(modifier) { board(style, size.minDimension) }
 
-        fun at(point: Int) = pointOnBoard(point) * side
-        val carved = side * 0.026f
-        val light = Offset(0f, side * 0.008f)
-        Beads.LINES.forEach { drawLine(colors.carvedLight, at(it[0]) + light, at(it[2]) + light, carved, StrokeCap.Round) }
-        Beads.LINES.forEach { drawLine(colors.carved, at(it[0]), at(it[2]), carved, StrokeCap.Round) }
-    }
+fun DrawScope.board(style: BoardStyle, side: Float) {
+    val colors = style.colors
+    val line = (side * 0.018f).coerceAtLeast(2.dp.toPx())
+    fun slab(inset: Float, brush: Brush) = drawRoundRect(brush, Offset(inset, inset), Size(side - 2 * inset, side - 2 * inset), CornerRadius(side * 0.11f - inset))
+    drawRoundRect(Candy.Ink, size = Size(side, side), cornerRadius = CornerRadius(side * 0.11f))
+    // A light edge on top and a dark one below make it thick
+    slab(line, Brush.verticalGradient(listOf(colors.shine, colors.shade)))
+    slab(line * 2, Brush.verticalGradient(listOf(colors.face, colors.faceEnd)))
+
+    fun at(point: Int) = pointOnBoard(point) * side
+    val carved = side * 0.026f
+    val light = Offset(0f, side * 0.008f)
+    Beads.LINES.forEach { drawLine(colors.carvedLight, at(it[0]) + light, at(it[2]) + light, carved, StrokeCap.Round) }
+    Beads.LINES.forEach { drawLine(colors.carved, at(it[0]), at(it[2]), carved, StrokeCap.Round) }
 }
 
 /** The game's sign: three beads in a line. Drawn around the centre, [width] wide. */

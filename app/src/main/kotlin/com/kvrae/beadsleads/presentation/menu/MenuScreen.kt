@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.History
@@ -33,16 +33,22 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
 import com.kvrae.beadsleads.presentation.components.Backdrop
 import com.kvrae.beadsleads.presentation.components.ButtonSize
 import com.kvrae.beadsleads.presentation.components.CandyButton
+import com.kvrae.beadsleads.presentation.components.Label
 import com.kvrae.beadsleads.presentation.components.LocalWide
 import com.kvrae.beadsleads.presentation.components.RoundButton
 import com.kvrae.beadsleads.presentation.components.Scene
 import com.kvrae.beadsleads.presentation.components.ScrollCentered
 import com.kvrae.beadsleads.presentation.components.enter
+import com.kvrae.beadsleads.presentation.components.outlined
+import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
 
 @Composable
@@ -56,6 +62,7 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
                     MenuPanel.Modes -> ModesPanel(send)
                     MenuPanel.Level -> LevelPanel(state.settings, send)
                     MenuPanel.Players -> PlayersPanel(state.settings, send)
+                    MenuPanel.Puzzles -> PuzzlesPanel(state, send)
                     MenuPanel.Settings -> SettingsPanel(state, send)
                     MenuPanel.Stats -> StatsPanel(state.stats, send)
                     MenuPanel.Achievements -> AchievementsPanel(state, send)
@@ -84,11 +91,14 @@ private fun MainMenu(state: MenuState, send: (MenuIntent) -> Unit) {
         Column(Modifier.width(300.dp), Arrangement.spacedBy(12.dp)) {
             if (state.unfinished != null) CandyButton(stringResource(R.string.continue_game), { send(MenuIntent.Continue) }, Modifier.fillMaxWidth().enter(0), Tone.Red, icon = Icons.Rounded.History)
             CandyButton(stringResource(R.string.play_game), { send(MenuIntent.Open(MenuPanel.Modes)) }, Modifier.fillMaxWidth().enter(1), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
-            CandyButton(
-                stringResource(if (state.puzzleSolved) R.string.puzzle_done else R.string.daily_puzzle), { send(MenuIntent.SolvePuzzle) },
-                Modifier.fillMaxWidth().enter(1), if (state.puzzleSolved) Tone.Cream else Tone.Blue,
-                icon = if (state.puzzleSolved) Icons.Rounded.CheckCircle else Icons.Rounded.Extension,
-            )
+            Box(Modifier.enter(1)) {
+                CandyButton(stringResource(R.string.puzzles), { send(MenuIntent.Open(MenuPanel.Puzzles)) }, Modifier.fillMaxWidth(), Tone.Blue, icon = Icons.Rounded.Extension)
+                // Today's is still to solve
+                if (!state.puzzleSolved) {
+                    val waiting = stringResource(R.string.daily_puzzle)
+                    Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp).size(24.dp).outlined(Candy.Yellow, 99.dp, 3.dp).semantics { contentDescription = waiting }, Alignment.Center) { Label("1", 14.sp) }
+                }
+            }
             // The rest is needed less often: icons only, which screen readers name
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
                 RoundButton(Icons.Rounded.Settings, stringResource(R.string.settings), { send(MenuIntent.Open(MenuPanel.Settings)) }, Modifier.enter(2), Tone.Blue, 64.dp)

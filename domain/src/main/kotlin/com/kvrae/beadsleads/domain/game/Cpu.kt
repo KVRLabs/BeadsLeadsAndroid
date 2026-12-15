@@ -14,7 +14,7 @@ object Cpu {
         val opponent = beads.maskOf(player.other)
         // Tray beads are all alike: only try the first one
         val tray = player.beads.firstOrNull { beads[it] == Beads.TRAY }
-        return beads.movesOf(player).filter { beads[it.bead] != Beads.TRAY || it.bead == tray }.map { move ->
+        return beads.movesOf(player).filter { (beads[it.bead] != Beads.TRAY || it.bead == tray) && !match.isClosed(it.to) }.map { move ->
             val after = beads.after(move)
             val mine = after.maskOf(player)
             val reply = Solver.value(opponent, mine)

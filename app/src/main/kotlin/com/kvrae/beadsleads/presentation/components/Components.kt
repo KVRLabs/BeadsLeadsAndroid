@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -305,8 +306,8 @@ fun CandyPanel(title: String, modifier: Modifier = Modifier, tone: Tone = Tone.Y
 
 // ---------- Beads ----------
 
-/** Glossy candy bead: shine, body shading, cocoa outline and a small drop shadow */
-fun DrawScope.bead(color: Color, center: Offset = this.center, radius: Float = size.minDimension / 2, line: Float = Outline.toPx()) {
+/** Glossy candy bead: shine, body shading, cocoa outline and a small drop shadow. With a [mark], player one's ring or player two's cross. */
+fun DrawScope.bead(color: Color, center: Offset = this.center, radius: Float = size.minDimension / 2, line: Float = Outline.toPx(), mark: Player? = null) {
     // A gradient needs a radius: beads shrinking away in an animation get here with none
     if (radius <= line) return
     drawCircle(Candy.Ink.copy(alpha = 0.35f), radius, center + Offset(0f, radius * 0.13f))
@@ -324,12 +325,22 @@ fun DrawScope.bead(color: Color, center: Offset = this.center, radius: Float = s
         center,
     )
     drawCircle(Color.White.copy(alpha = 0.9f), r * 0.19f, center + Offset(-r * 0.36f, -r * 0.46f))
+    if (mark == null) return
+    // White on a wider dark line, so it shows on every color
+    listOf(Candy.Ink to 0.36f, Color.White to 0.18f).forEach { (ink, width) ->
+        if (mark == Player.One) drawCircle(ink, r * 0.42f, center, style = Stroke(r * width))
+        else {
+            val arm = r * 0.36f
+            drawLine(ink, center - Offset(arm, arm), center + Offset(arm, arm), r * width, StrokeCap.Round)
+            drawLine(ink, center + Offset(-arm, arm), center + Offset(arm, -arm), r * width, StrokeCap.Round)
+        }
+    }
 }
 
 @Composable
-fun BeadDot(player: Player, size: Dp, modifier: Modifier = Modifier) {
+fun BeadDot(player: Player, size: Dp, modifier: Modifier = Modifier, marked: Boolean = LocalBeads.current.marks) {
     val color = LocalBeads.current[player]
-    Canvas(modifier.size(size)) { bead(color, line = minOf(Outline.toPx(), this.size.minDimension * 0.11f)) }
+    Canvas(modifier.size(size)) { bead(color, line = minOf(Outline.toPx(), this.size.minDimension * 0.11f), mark = player.takeIf { marked }) }
 }
 
 /** CPU level as dots: one filled per step */
@@ -377,6 +388,7 @@ fun Backdrop(scene: Scene, beads: Boolean = false) {
                         translationX = t * b.dx.dp.toPx()
                         translationY = t * b.dy.dp.toPx()
                     },
+                    marked = false,
                 )
             }
         }

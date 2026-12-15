@@ -175,6 +175,17 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `with a fair start the first bead stays out of the center, in every game`() = test(Settings(timer = 0, fairStart = true)) { vm ->
+        repeat(2) {
+            vm.send(GameIntent.Start(Mode.VsPlayer))
+            vm.play(0, 4)
+            assertEquals(0, vm.state.value.match.moves)
+            win(vm)
+            assertTrue(vm.state.value.match.isOver)
+        }
+    }
+
+    @Test
     fun `both players get a full counter each turn, the cpu too`() = test(Settings(timer = 10)) { vm ->
         vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
         advanceTimeBy(3_050)

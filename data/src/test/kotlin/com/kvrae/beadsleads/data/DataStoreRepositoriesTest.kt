@@ -15,6 +15,7 @@ import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
@@ -92,7 +93,7 @@ class DataStoreRepositoriesTest {
         val all = Settings(
             sound = false, vibration = false, BeadColors.Royal, Background.Night, timer = 30,
             BoardStyle.Ice, Starter.Turns, hintEvery = 5, undo = false, Language.French,
-            firstTo = 5, nameOne = "Lina", nameTwo = "علي",
+            firstTo = 5, nameOne = "Lina", nameTwo = "علي", fairStart = true, marks = true,
         )
         settings.update { all }
         assertEquals(all, settings.settings.first())
@@ -114,7 +115,7 @@ class DataStoreRepositoriesTest {
         val games = DataStoreGameRepository(store)
         listOf(
             SavedGame(Match(Mode.VsCpu, Level.Hard, first = Player.Two), Series(1, 2, target = 3)),
-            SavedGame(Match(Mode.VsPlayer), Series(0, 1, target = 5)),
+            SavedGame(Match(Mode.VsPlayer, fairStart = true), Series(0, 1, target = 5)),
         ).forEach {
             games.save(it)
             assertEquals(it, games.saved.first())
@@ -128,6 +129,11 @@ class DataStoreRepositoriesTest {
         puzzles.update { it.plus(100, perfect = true) }
         puzzles.update { it.plus(101, perfect = false) }
         assertEquals(PuzzleProgress(2, 1, 101, 2, 2), puzzles.progress.first())
+
+        puzzles.solve(3, perfect = true)
+        puzzles.solve(3, perfect = false)
+        puzzles.solve(12, perfect = false)
+        assertEquals(PuzzleCollection(setOf(3, 12), setOf(3)), puzzles.collection.first())
 
         val achievements = DataStoreAchievementRepository(store)
         assertEquals(listOf(Achievement.FirstWin), achievements.add(listOf(Achievement.FirstWin)))

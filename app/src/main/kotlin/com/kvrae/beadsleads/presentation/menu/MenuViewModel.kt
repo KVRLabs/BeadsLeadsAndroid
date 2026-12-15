@@ -10,6 +10,7 @@ import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
+import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
 import kotlinx.coroutines.launch
@@ -22,6 +23,7 @@ class MenuViewModel(
     puzzles: PuzzleRepository,
     achievements: AchievementRepository,
     unlock: UnlockAchievements,
+    findPuzzle: FindPuzzle,
     private val today: () -> Long,
 ) : MviViewModel<MenuState, MenuIntent, MenuEffect>(MenuState()) {
     init {
@@ -29,6 +31,8 @@ class MenuViewModel(
         viewModelScope.launch { stats.stats.collect { reduce { copy(stats = it) } } }
         viewModelScope.launch { games.saved.collect { reduce { copy(unfinished = it) } } }
         viewModelScope.launch { puzzles.progress.collect { reduce { copy(puzzles = it, puzzleSolved = it.lastDay == today()) } } }
+        viewModelScope.launch { puzzles.collection.collect { reduce { copy(collection = it) } } }
+        viewModelScope.launch { findPuzzle.collection().let { all -> reduce { copy(puzzleMoves = all.map { it.moves }) } } }
         viewModelScope.launch { achievements.unlocked.collect { reduce { copy(unlocked = it) } } }
         // For games won before there were achievements
         viewModelScope.launch { unlock() }
@@ -45,7 +49,7 @@ class MenuViewModel(
                 change { it.copy(nameOne = tidy(intent.one), nameTwo = tidy(intent.two)) }
                 emit(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal, now.settings.firstTo))
             }
-            MenuIntent.SolvePuzzle -> emit(MenuEffect.SolvePuzzle)
+            is MenuIntent.SolvePuzzle -> emit(MenuEffect.SolvePuzzle(intent.number))
             is MenuIntent.SetFirstTo -> change { it.copy(firstTo = intent.wins) }
             MenuIntent.Learn -> emit(MenuEffect.Learn)
             MenuIntent.Continue -> now.unfinished?.let { emit(MenuEffect.ContinueGame(it)) }
@@ -58,6 +62,8 @@ class MenuViewModel(
             is MenuIntent.SetBoard -> if (now.canUse(intent.board)) change { it.copy(board = intent.board) }
             is MenuIntent.SetStarter -> change { it.copy(starter = intent.starter) }
             is MenuIntent.SetHints -> change { it.copy(hintEvery = intent.every) }
+            is MenuIntent.SetFairStart -> change { it.copy(fairStart = intent.on) }
+            is MenuIntent.SetMarks -> change { it.copy(marks = intent.on) }
             is MenuIntent.SetUndo -> change { it.copy(undo = intent.on) }
             MenuIntent.ResetSettings -> change { Settings(language = it.language, nameOne = it.nameOne, nameTwo = it.nameTwo) }
             MenuIntent.ResetStats -> viewModelScope.launch { stats.update { Stats() } }

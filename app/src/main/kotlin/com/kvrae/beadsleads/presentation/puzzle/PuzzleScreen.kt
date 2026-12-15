@@ -14,10 +14,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +47,7 @@ import com.kvrae.beadsleads.presentation.components.Trophy
 import com.kvrae.beadsleads.presentation.components.UnlockedLook
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
+import com.kvrae.beadsleads.presentation.components.rememberShare
 import com.kvrae.beadsleads.presentation.components.scene
 import com.kvrae.beadsleads.presentation.game.GuidedBoard
 import com.kvrae.beadsleads.presentation.theme.Candy
@@ -80,18 +83,22 @@ fun PuzzleScreen(state: PuzzleState, send: (PuzzleIntent) -> Unit) {
     }
 }
 
-/** The way out, the name of the screen and the days in a row */
+/** The way out, and the days in a row or the number in the collection */
 @Composable
 private fun TopRow(state: PuzzleState, send: (PuzzleIntent) -> Unit) {
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
         RoundButton(Icons.Rounded.Close, stringResource(R.string.leave_puzzle), { send(PuzzleIntent.Leave) })
         Box(Modifier.weight(1f), Alignment.Center) {
             Box(Modifier.outlined(Candy.Cream, 99.dp, lift = 4.dp).padding(horizontal = 16.dp, vertical = 10.dp)) {
-                Label(stringResource(R.string.day_streak, state.progress.streakOn(state.day)), 18.sp, fit = true)
+                Label(state.heading(), 18.sp, fit = true)
             }
         }
     }
 }
+
+@Composable
+private fun PuzzleState.heading() =
+    if (number == null) stringResource(R.string.day_streak, progress.streakOn(day)) else stringResource(R.string.puzzle_number, number + 1)
 
 @Composable
 private fun Task(state: PuzzleState) {
@@ -137,14 +144,25 @@ private fun Solved(state: PuzzleState, send: (PuzzleIntent) -> Unit) = Overlay {
         Halves(
             first = {
                 Trophy(Player.One, Modifier.enter(1))
-                Label(stringResource(R.string.day_streak, state.progress.streakOn(state.day)), 20.sp, Modifier.enter(2), Candy.GreenDark, align = TextAlign.Center)
+                Label(state.heading(), 20.sp, Modifier.enter(2), Candy.GreenDark, align = TextAlign.Center)
                 Note(stringResource(if (state.perfect) R.string.puzzle_perfect else R.string.puzzle_helped), Modifier.enter(2))
             },
             second = {
                 state.unlocked.forEach { UnlockedLook(it, Modifier.enter(3)) }
-                Note(stringResource(R.string.puzzle_tomorrow), Modifier.enter(3))
-                CandyButton(stringResource(R.string.main_menu), { send(PuzzleIntent.Leave) }, Modifier.fillMaxWidth().enter(4), icon = Icons.Rounded.Home)
-                CandyButton(stringResource(R.string.solve_again), { send(PuzzleIntent.Start) }, Modifier.width(220.dp).enter(5), Tone.Cream, ButtonSize.Small, Icons.Rounded.Replay)
+                if (state.number == null) Note(stringResource(R.string.puzzle_tomorrow), Modifier.enter(3))
+                if (state.hasNext) CandyButton(stringResource(R.string.next_puzzle), { send(PuzzleIntent.Start(state.number?.plus(1))) }, Modifier.fillMaxWidth().enter(4), icon = Icons.AutoMirrored.Rounded.ArrowForward)
+                CandyButton(
+                    stringResource(R.string.all_puzzles), { send(PuzzleIntent.Leave) }, Modifier.fillMaxWidth().enter(4),
+                    if (state.hasNext) Tone.Blue else Tone.Green, if (state.hasNext) ButtonSize.Small else ButtonSize.Medium, Icons.Rounded.Extension,
+                )
+                Row(Modifier.width(220.dp).enter(5), Arrangement.spacedBy(10.dp)) {
+                    CandyButton(stringResource(R.string.solve_again), { send(PuzzleIntent.Start(state.number)) }, Modifier.weight(1f), Tone.Cream, ButtonSize.Small, Icons.Rounded.Replay)
+                    // As it was at the start: a challenge, not the answer
+                    if (state.puzzle != null) {
+                        val dare = pluralStringResource(R.plurals.share_puzzle, state.puzzle.moves, state.puzzle.moves)
+                        RoundButton(Icons.Rounded.Share, stringResource(R.string.share), rememberShare(state.puzzle.start, dare, state.settings), tone = Tone.Yellow, size = 48.dp)
+                    }
+                }
             },
         )
     }

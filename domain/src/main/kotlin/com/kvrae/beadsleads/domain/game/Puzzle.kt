@@ -23,6 +23,9 @@ object Puzzles {
             .toSortedMap().values.toList()
     }
 
+    /** Every puzzle once, the shortest first. Players keep stars by their place here, so the order has to stay. */
+    val collection: List<Puzzle> by lazy { all.map { it.first() }.sortedBy { it.moves } }
+
     val count get() = all.size
 
     /** The same puzzle for everyone on a [day], counted from 1970. All of them come up before one returns, turned. */

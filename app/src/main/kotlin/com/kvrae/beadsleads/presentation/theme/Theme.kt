@@ -36,7 +36,7 @@ enum class Tone(val fill: Color, val lip: Color) {
 }
 
 @Immutable
-data class BeadPalette(val one: Color, val two: Color) {
+data class BeadPalette(val one: Color, val two: Color, val marks: Boolean = false) {
     operator fun get(player: Player) = if (player == Player.One) one else two
 }
 

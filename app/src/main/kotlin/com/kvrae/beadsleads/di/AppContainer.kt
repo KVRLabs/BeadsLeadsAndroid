@@ -9,7 +9,7 @@ import com.kvrae.beadsleads.data.puzzleRepository
 import com.kvrae.beadsleads.data.settingsRepository
 import com.kvrae.beadsleads.data.statsRepository
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
-import com.kvrae.beadsleads.domain.usecase.DailyPuzzle
+import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
@@ -33,8 +33,8 @@ class AppContainer(context: Context) {
     val viewModels = viewModelFactory {
         initializer { AppViewModel(settings) }
         initializer { TutorialViewModel(settings) }
-        initializer { MenuViewModel(settings, stats, games, puzzles, achievements, unlock, today) }
+        initializer { MenuViewModel(settings, stats, games, puzzles, achievements, unlock, FindPuzzle(), today) }
         initializer { GameViewModel(settings, stats, games, CpuPlayer(), RecordResult(stats), ReviewGame(), unlock) }
-        initializer { PuzzleViewModel(settings, puzzles, DailyPuzzle(), CpuPlayer(), unlock, today) }
+        initializer { PuzzleViewModel(settings, puzzles, FindPuzzle(), CpuPlayer(), unlock, today) }
     }
 }

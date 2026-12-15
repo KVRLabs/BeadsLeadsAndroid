@@ -20,6 +20,7 @@ import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
@@ -62,6 +63,8 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     private val firstTo = intPreferencesKey("first_to")
     private val nameOne = stringPreferencesKey("name_one")
     private val nameTwo = stringPreferencesKey("name_two")
+    private val fairStart = booleanPreferencesKey("fair_start")
+    private val marks = booleanPreferencesKey("marks")
 
     /**
      * Version 2.0.0's key. It was off by default and saved along with any other setting, so a 0 there doesn't mean
@@ -87,6 +90,8 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             firstTo = p[firstTo] ?: d.firstTo,
             nameOne = p[nameOne] ?: d.nameOne,
             nameTwo = p[nameTwo] ?: d.nameTwo,
+            fairStart = p[fairStart] ?: d.fairStart,
+            marks = p[marks] ?: d.marks,
         )
     }
 
@@ -106,6 +111,8 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             p[firstTo] = next.firstTo
             p[nameOne] = next.nameOne
             p[nameTwo] = next.nameTwo
+            p[fairStart] = next.fairStart
+            p[marks] = next.marks
         }
     }
 }
@@ -140,8 +147,9 @@ internal class DataStoreStatsRepository(private val store: DataStore<Preferences
 }
 
 /**
- * Kept as text: mode, level, both scores, the moves, when hints and undo are back, the wins the match is played to and
- * who started, such as `VsCpu|Hard|1|0|0-4 3-1|6|0|3|One`. Version 2.0.0 stopped before the last two.
+ * Kept as text: mode, level, both scores, the moves, when hints and undo are back, the wins the match is played to, who
+ * started and whether the center was closed to the first bead, such as `VsCpu|Hard|1|0|0-0 3-1|6|0|3|One|true`.
+ * Version 2.0.0 stopped before the last three.
  */
 internal class DataStoreGameRepository(private val store: DataStore<Preferences>) : GameRepository {
     private val game = stringPreferencesKey("game")
@@ -153,7 +161,7 @@ internal class DataStoreGameRepository(private val store: DataStore<Preferences>
     }
 
     private fun write(game: SavedGame) = with(game) {
-        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { "${it.bead}-${it.to}" }, hintReadyAt, undoReadyAt, series.target, match.first?.name.orEmpty()).joinToString("|")
+        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { "${it.bead}-${it.to}" }, hintReadyAt, undoReadyAt, series.target, match.first?.name.orEmpty(), match.fairStart).joinToString("|")
     }
 
     /** Null for anything that isn't a legal unfinished game: there is just nothing to continue then */
@@ -165,7 +173,7 @@ internal class DataStoreGameRepository(private val store: DataStore<Preferences>
         val first = Player.entries.find { it.name == parts.getOrNull(8) }
         val match = Mode.entries.first { it.name == mode }.let { m ->
             val l = Level.entries.first { it.name == level }
-            if (first == null) Match.replay(m, l, history) else Match.replay(m, l, history, first)
+            Match.replay(m, l, history, first ?: Match.firstIn(m, history), fairStart = parts.getOrNull(9).toBoolean())
         }
         SavedGame(match, Series(one.toInt(), two.toInt(), number(7)), number(5), number(6)).takeIf { it.isWorthKeeping }
     }.getOrNull()
@@ -191,6 +199,20 @@ internal class DataStorePuzzleRepository(private val store: DataStore<Preference
             p[lastDay] = day
             p[streak] = next.streakOn(day)
             p[bestStreak] = next.bestStreak
+        }
+    }
+
+    private val collectionSolved = stringSetPreferencesKey("collection_solved")
+    private val collectionPerfect = stringSetPreferencesKey("collection_perfect")
+
+    override val collection = store.data.map { PuzzleCollection(numbers(it[collectionSolved]), numbers(it[collectionPerfect])) }.distinctUntilChanged()
+
+    private fun numbers(saved: Set<String>?) = saved.orEmpty().mapNotNull(String::toIntOrNull).toSet()
+
+    override suspend fun solve(number: Int, perfect: Boolean) {
+        store.edit { p ->
+            p[collectionSolved] = p[collectionSolved].orEmpty() + "$number"
+            if (perfect) p[collectionPerfect] = p[collectionPerfect].orEmpty() + "$number"
         }
     }
 }

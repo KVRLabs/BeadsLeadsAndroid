@@ -33,6 +33,10 @@ data class Settings(
     /** What the players of a two-player game call themselves; empty for "Player 1" and "Player 2" */
     val nameOne: String = "",
     val nameTwo: String = "",
+    /** The first bead can't go in the center */
+    val fairStart: Boolean = false,
+    /** A ring on one player's beads and a cross on the other's, to tell them apart without their colors */
+    val marks: Boolean = false,
 ) {
     companion object {
         val TIMERS = listOf(0, 10, 20, 30)

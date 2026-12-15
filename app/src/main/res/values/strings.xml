@@ -209,4 +209,25 @@
         <item quantity="one">Win with this move</item>
         <item quantity="other">Win in %1$d moves</item>
     </plurals>
+
+    <string name="puzzles">PUZZLES</string>
+    <string name="puzzle_number">Puzzle %1$d</string>
+    <string name="collection_count">Solved: %1$d of %2$d · Stars: %3$d</string>
+    <string name="perfect">Solved with a star</string>
+    <string name="solved">Solved</string>
+    <string name="not_solved">Not solved yet</string>
+    <string name="next_puzzle">NEXT PUZZLE</string>
+    <string name="all_puzzles">ALL PUZZLES</string>
+    <string name="fair_start">FAIR START</string>
+    <string name="fair_start_note">The first bead can\'t go in the center. Perfect play is then a draw, also against Hard.</string>
+    <string name="fair_start_hint">Start anywhere but the center</string>
+    <string name="fair_start_notice">Fair start: not in the center</string>
+    <string name="marks">MARKS ON BEADS</string>
+    <string name="marks_note">A ring and a cross, to tell them apart without colors.</string>
+    <string name="share">Share a picture</string>
+    <string name="share_win">I beat the CPU: %1$s!</string>
+    <plurals name="share_puzzle">
+        <item quantity="one">Can you win in %1$d move?</item>
+        <item quantity="other">Can you win in %1$d moves?</item>
+    </plurals>
 </resources>

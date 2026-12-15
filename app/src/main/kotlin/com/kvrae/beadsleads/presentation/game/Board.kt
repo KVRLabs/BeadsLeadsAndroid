@@ -131,11 +131,15 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
     fun drop(bead: Int, point: Int?) {
         picked = null
         val move = point?.let { Move(bead, it) }
-        if (move != null && now.match.canPlay(move)) send(GameIntent.Play(move)) else refuse(bead)
+        if (move != null && now.match.canPlay(move)) send(GameIntent.Play(move))
+        else {
+            if (point != null && now.match.isClosed(point)) notice = R.string.fair_start_notice
+            refuse(bead)
+        }
     }
 
     val inHand = held?.bead ?: picked
-    val open = if (inHand == null) emptyList() else match.beads.movesOf(inHand).map { it.to }
+    val open = if (inHand == null) emptyList() else match.beads.movesOf(inHand).map { it.to }.filterNot(match::isClosed)
 
     // The stage is in pixels from the left, so nothing on it mirrors; only the words on it read their own way
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Box(
@@ -164,7 +168,7 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
                     moving = moving || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
                     if (moving) {
                         val at = change.position + grip
-                        held = Held(bead, at, stage.pointAt(at)?.takeIf { now.match.beads.canMove(Move(bead, it)) })
+                        held = Held(bead, at, stage.pointAt(at)?.takeIf { now.match.canPlay(Move(bead, it)) })
                     }
                     change.consume()
                 }
@@ -239,7 +243,7 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
         // The first drop, then each player's first slide
         val tip = notice ?: when {
             guided || !state.canPlay || state.hint != null -> null
-            match.moves == 0 -> R.string.drag_hint
+            match.moves == 0 -> if (match.fairStart) R.string.fair_start_hint else R.string.drag_hint
             match.moves in 6..7 -> R.string.slide_hint
             else -> null
         }
@@ -330,6 +334,7 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val grow by animateFloatAsState(if (heldAt != null) 1.25f else if (picked) 1.1f else 1f, spring(0.5f, 600f), label = "grow")
     val fade by animateFloatAsState(if (match.isOver && !wins) 0.6f else 1f, label = "fade")
     val color = LocalBeads.current[ownerOf(bead)]
+    val marks = LocalBeads.current.marks
     val hinted = state.hint?.bead == bead
 
     Canvas(
@@ -347,6 +352,6 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
             },
     ) {
         if (picked || hinted) drawCircle(Candy.Yellow, size.minDimension / 2 + (if (hinted) 4 + 4 * beat else 6f).dp.toPx())
-        bead(color)
+        bead(color, mark = ownerOf(bead).takeIf { marks })
     }
 }

@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 /** Judges every move of a game against the solved one */
 class ReviewGame(private val background: CoroutineDispatcher = Dispatchers.Default) {
     suspend operator fun invoke(match: Match): Review = withContext(background) {
-        val start = Match(match.mode, match.level, first = match.first)
+        val start = Match(match.mode, match.level, first = match.first, fairStart = match.fairStart)
         var before = start
         Review(start, match.history.map { move -> judge(before, move).also { before = it.after } })
     }
@@ -31,7 +31,7 @@ class ReviewGame(private val background: CoroutineDispatcher = Dispatchers.Defau
         }
 
         val played = reply(move)
-        val better = before.beads.movesOf(player).maxBy { rank(reply(it)) }
+        val better = before.beads.movesOf(player).filter(before::canPlay).maxBy { rank(reply(it)) }
         val best = reply(better)
         val verdict = when {
             played > 0 && best <= 0 -> Verdict.Blunder

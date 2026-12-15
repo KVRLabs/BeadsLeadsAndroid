@@ -1,5 +1,8 @@
 package com.kvrae.beadsleads.domain.model
 
+/** The puzzles of the collection solved so far, by their number from 0. Every [perfect] one is in [solved] too. */
+data class PuzzleCollection(val solved: Set<Int> = emptySet(), val perfect: Set<Int> = emptySet())
+
 /** The daily puzzles solved so far. Days are counted from 1970. */
 data class PuzzleProgress(
     val solved: Int = 0,

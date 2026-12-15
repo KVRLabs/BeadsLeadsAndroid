@@ -138,6 +138,7 @@ private fun GeneralTab(settings: Settings, send: (MenuIntent) -> Unit) {
 @Composable
 private fun GameTab(settings: Settings, send: (MenuIntent) -> Unit) = Halves(
     gap = 10.dp,
+    top = true,
     first = {
         ChoiceTile(
             0, stringResource(R.string.move_timer), Settings.TIMERS, settings.timer, { send(MenuIntent.SetTimer(it)) },
@@ -163,6 +164,7 @@ private fun GameTab(settings: Settings, send: (MenuIntent) -> Unit) = Halves(
             name = { if (it == 0) stringResource(R.string.off) else stringResource(R.string.hints_every, it) },
         )
         SwitchTile(3, stringResource(R.string.allow_undo), settings.undo) { send(MenuIntent.SetUndo(it)) }
+        SwitchTile(4, stringResource(R.string.fair_start), settings.fairStart, stringResource(R.string.fair_start_note)) { send(MenuIntent.SetFairStart(it)) }
     },
 )
 
@@ -172,7 +174,10 @@ private fun LookTab(state: MenuState, send: (MenuIntent) -> Unit) {
     Halves(
         gap = 10.dp,
         top = true,
-        first = { LookTile(0, R.string.bead_colors, BeadColors.entries, settings.beadColors, 2, state) { send(MenuIntent.SetBeadColors(it)) } },
+        first = {
+            LookTile(0, R.string.bead_colors, BeadColors.entries, settings.beadColors, 2, state) { send(MenuIntent.SetBeadColors(it)) }
+            SwitchTile(1, stringResource(R.string.marks), settings.marks, stringResource(R.string.marks_note)) { send(MenuIntent.SetMarks(it)) }
+        },
         second = {
             LookTile(1, R.string.board, BoardStyle.entries, settings.board, 3, state) { send(MenuIntent.SetBoard(it)) }
             LookTile(2, R.string.background, Background.entries, settings.background, 2, state) { send(MenuIntent.SetBackground(it)) }
@@ -234,7 +239,7 @@ private fun Tabs(tab: SettingsTab, onPick: (SettingsTab) -> Unit) {
 }
 
 @Composable
-private fun SwitchTile(i: Int, label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchTile(i: Int, label: String, on: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
     val feedback = LocalFeedback.current
     val x by animateDpAsState(if (on) 34.dp else 4.dp, spring(0.55f, 600f), label = "thumb")
     Tile(i) {
@@ -246,7 +251,10 @@ private fun SwitchTile(i: Int, label: String, on: Boolean, onChange: (Boolean) -
             Arrangement.SpaceBetween,
             Alignment.CenterVertically,
         ) {
-            Label(label, 18.sp, Modifier.weight(1f).padding(end = 8.dp), fit = true)
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Label(label, 18.sp, fit = true)
+                if (note != null) Note(note, align = TextAlign.Start)
+            }
             Box(Modifier.width(72.dp).height(42.dp).outlined(if (on) Candy.Green else Candy.Sunken, 99.dp)) {
                 Canvas(Modifier.offset(x, 4.dp).size(34.dp)) { bead(Color.White) }
             }

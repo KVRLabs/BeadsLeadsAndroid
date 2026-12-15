@@ -18,6 +18,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -42,11 +43,13 @@ import com.kvrae.beadsleads.presentation.components.Label
 import com.kvrae.beadsleads.presentation.components.LocalWide
 import com.kvrae.beadsleads.presentation.components.Note
 import com.kvrae.beadsleads.presentation.components.Overlay
+import com.kvrae.beadsleads.presentation.components.RoundButton
 import com.kvrae.beadsleads.presentation.components.Trophy
 import com.kvrae.beadsleads.presentation.components.UnlockedLook
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
 import com.kvrae.beadsleads.presentation.components.rays
+import com.kvrae.beadsleads.presentation.components.rememberShare
 import com.kvrae.beadsleads.presentation.components.title
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
@@ -109,7 +112,13 @@ internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay 
                 }
                 if (series.target > 0 && !matchOver) Note(stringResource(R.string.first_to_wins, series.target), Modifier.enter(3))
                 CandyButton(stringResource(if (series.target == 0) R.string.replay else if (matchOver) R.string.new_match else R.string.next_game), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(4), icon = Icons.Rounded.Replay)
-                CandyButton(stringResource(R.string.review), { send(GameIntent.OpenReview) }, Modifier.width(220.dp).enter(5), Tone.Blue, ButtonSize.Small, Icons.Rounded.Search)
+                Row(Modifier.width(220.dp).enter(5), Arrangement.spacedBy(10.dp)) {
+                    CandyButton(stringResource(R.string.review), { send(GameIntent.OpenReview) }, Modifier.weight(1f), Tone.Blue, ButtonSize.Small, Icons.Rounded.Search)
+                    if (happy) {
+                        val boast = if (cpu) stringResource(R.string.share_win, stringResource(match.level.title)) else title
+                        RoundButton(Icons.Rounded.Share, stringResource(R.string.share), rememberShare(match, boast, state.settings), tone = Tone.Yellow, size = 48.dp)
+                    }
+                }
                 CandyButton(stringResource(R.string.main_menu), { send(GameIntent.Leave) }, Modifier.width(220.dp).enter(6), Tone.Cream, ButtonSize.Small, Icons.Rounded.Home)
             },
         )

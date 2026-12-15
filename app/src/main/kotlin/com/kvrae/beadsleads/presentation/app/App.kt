@@ -75,8 +75,8 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
                     tutorial.send(TutorialIntent.Start)
                     app.send(AppIntent.ShowTutorial)
                 }
-                MenuEffect.SolvePuzzle -> {
-                    puzzle.send(PuzzleIntent.Start)
+                is MenuEffect.SolvePuzzle -> {
+                    puzzle.send(PuzzleIntent.Start(effect.number))
                     app.send(AppIntent.ShowPuzzle)
                 }
                 is MenuEffect.ContinueGame -> {
@@ -113,7 +113,7 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
             when (effect) {
                 is PuzzleEffect.Feedback -> feedback(effect.cue)
                 PuzzleEffect.Exit -> {
-                    menu.send(MenuIntent.Open(MenuPanel.Main))
+                    menu.send(MenuIntent.Open(MenuPanel.Puzzles))
                     app.send(AppIntent.ShowMenu)
                 }
             }
@@ -150,7 +150,7 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
     }
 
     Localized(state.settings.language) {
-        CompositionLocalProvider(LocalBeads provides state.settings.beadColors.palette, LocalFeedback provides feedback) {
+        CompositionLocalProvider(LocalBeads provides state.settings.beadColors.palette.copy(marks = state.settings.marks), LocalFeedback provides feedback) {
             Box(Modifier.fillMaxSize().background(Candy.Night), Alignment.Center) {
                 when (shown) {
                     Screen.Splash -> SplashScreen { app.send(AppIntent.IntroDone) }

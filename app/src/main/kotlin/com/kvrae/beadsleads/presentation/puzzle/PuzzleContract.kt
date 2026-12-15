@@ -9,6 +9,10 @@ import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.presentation.feedback.Cue
 
 data class PuzzleState(
+    /** Its place in the collection from 0, null for the daily one */
+    val number: Int? = null,
+    /** There is one after it in the collection */
+    val hasNext: Boolean = false,
     /** The day the puzzle is for, counted from 1970 */
     val day: Long = 0,
     /** Null until it has been found */
@@ -31,8 +35,8 @@ data class PuzzleState(
 )
 
 sealed interface PuzzleIntent {
-    /** Today's puzzle, from the start */
-    data object Start : PuzzleIntent
+    /** From the start: one of the collection, or today's without a [number] */
+    data class Start(val number: Int? = null) : PuzzleIntent
     data class Play(val move: Move) : PuzzleIntent
     data object ShowMe : PuzzleIntent
     data object Leave : PuzzleIntent

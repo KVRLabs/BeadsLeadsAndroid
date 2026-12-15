@@ -8,7 +8,7 @@ import com.kvrae.beadsleads.domain.game.movesToWin
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
-import com.kvrae.beadsleads.domain.usecase.DailyPuzzle
+import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.feedback.Cue
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
@@ -16,11 +16,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The puzzle of the day. A wrong move goes back, so it can't be lost: only solved, with or without mistakes. */
+/** The puzzle of the day, or one of the collection. A wrong move goes back, so it can't be lost: only solved, with or without mistakes. */
 class PuzzleViewModel(
     settings: SettingsRepository,
     private val puzzles: PuzzleRepository,
-    private val daily: DailyPuzzle,
+    private val find: FindPuzzle,
     private val cpu: CpuPlayer,
     private val unlock: UnlockAchievements,
     private val today: () -> Long,
@@ -35,7 +35,7 @@ class PuzzleViewModel(
 
     override fun send(intent: PuzzleIntent) {
         when (intent) {
-            PuzzleIntent.Start -> start()
+            is PuzzleIntent.Start -> start(intent.number)
             is PuzzleIntent.Play -> play(intent.move)
             PuzzleIntent.ShowMe -> showMe()
             PuzzleIntent.Leave -> {
@@ -45,13 +45,14 @@ class PuzzleViewModel(
         }
     }
 
-    private fun start() {
+    private fun start(number: Int?) {
         next?.cancel()
         val day = today()
-        reduce { PuzzleState(day, settings = settings, progress = progress) }
+        reduce { PuzzleState(number, day = day, settings = settings, progress = progress) }
         next = viewModelScope.launch {
-            val puzzle = daily(day)
-            reduce { copy(puzzle = puzzle, match = puzzle.start, left = puzzle.moves) }
+            val collection = find.collection()
+            val puzzle = if (number == null) find.daily(day) else collection[number]
+            reduce { copy(hasNext = number != null && number < collection.lastIndex, puzzle = puzzle, match = puzzle.start, left = puzzle.moves) }
         }
     }
 
@@ -85,11 +86,14 @@ class PuzzleViewModel(
 
     /** Kept at once, also when the player leaves before the card shows */
     private fun solved() {
-        val (day, perfect) = now.day to now.perfect
+        val (number, day, perfect) = Triple(now.number, now.day, now.perfect)
         viewModelScope.launch {
-            puzzles.update { it.plus(day, perfect) }
-            val new = unlock()
-            reduce { copy(unlocked = new) }
+            if (number != null) puzzles.solve(number, perfect)
+            else {
+                puzzles.update { it.plus(day, perfect) }
+                val new = unlock()
+                reduce { copy(unlocked = new) }
+            }
         }
     }
 

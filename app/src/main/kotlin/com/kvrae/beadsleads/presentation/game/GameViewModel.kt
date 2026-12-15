@@ -52,7 +52,7 @@ class GameViewModel(
         when (intent) {
             is GameIntent.Start -> {
                 reduce { copy(series = Series(target = intent.firstTo), hintReadyAt = 0, undoReadyAt = 0) }
-                begin(Match(intent.mode, intent.level, first = firstPlayer(intent.mode, last = null)))
+                begin(newMatch(intent.mode, intent.level, last = null))
             }
             is GameIntent.Continue -> {
                 reduce { copy(series = intent.game.series, hintReadyAt = intent.game.hintReadyAt, undoReadyAt = intent.game.undoReadyAt) }
@@ -94,7 +94,10 @@ class GameViewModel(
         else -> Player.One
     }
 
-    private fun nextMatch() = now.match.let { Match(it.mode, it.level, first = firstPlayer(it.mode, it.first)) }
+    private fun nextMatch() = now.match.let { newMatch(it.mode, it.level, it.first) }
+
+    private fun newMatch(mode: Mode, level: Level, last: Player?) =
+        Match(mode, level, first = firstPlayer(mode, last), fairStart = now.settings.fairStart)
 
     private fun begin(match: Match) {
         reduce { copy(match = match, active = true, paused = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList()) }
