@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.History
@@ -89,9 +90,22 @@ private fun MainMenu(state: MenuState, send: (MenuIntent) -> Unit) {
         )
     }
     val buttons = @Composable {
-        Column(Modifier.width(300.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.width(if (LocalWide.current) 340.dp else 300.dp), Arrangement.spacedBy(12.dp)) {
             if (state.unfinished != null) CandyButton(stringResource(R.string.continue_game), { send(MenuIntent.Continue) }, Modifier.fillMaxWidth().enter(0), Tone.Red, icon = Icons.Rounded.History)
-            CandyButton(stringResource(R.string.play_game), { send(MenuIntent.Open(MenuPanel.Modes)) }, Modifier.fillMaxWidth().enter(1), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
+            val classic = @Composable { modifier: Modifier ->
+                CandyButton(stringResource(R.string.classic_game), { send(MenuIntent.Open(MenuPanel.Modes)) }, modifier.enter(1), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
+            }
+            val arcade = @Composable { modifier: Modifier ->
+                CandyButton(stringResource(R.string.arcade), { send(MenuIntent.Open(MenuPanel.Arcade)) }, modifier.enter(1), Tone.Yellow, ButtonSize.Large, Icons.Rounded.Bolt)
+            }
+            // Side by side where the screen is low
+            if (LocalWide.current) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp)) {
+                classic(Modifier.weight(1f))
+                arcade(Modifier.weight(1f))
+            } else {
+                classic(Modifier.fillMaxWidth())
+                arcade(Modifier.fillMaxWidth())
+            }
             Box(Modifier.enter(1)) {
                 CandyButton(stringResource(R.string.puzzles), { send(MenuIntent.Open(MenuPanel.Puzzles)) }, Modifier.fillMaxWidth(), Tone.Blue, icon = Icons.Rounded.Extension)
                 // Today's is still to solve

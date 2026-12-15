@@ -7,6 +7,7 @@ import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.game.Result
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
@@ -163,7 +164,16 @@ class GameViewModel(
         val match = now.match.play(move)
         reduce { copy(match = match, hint = null, timeUp = timeUp, series = series.plus(match.winner)) }
         if (timeUp) emit(GameEffect.Feedback(Cue.TimeUp))
-        emit(GameEffect.Feedback(Cue.Drop))
+        emit(
+            GameEffect.Feedback(
+                when (move.power) {
+                    null -> Cue.Drop
+                    Power.Jump -> Cue.Jump
+                    Power.Freeze -> Cue.Freeze
+                    Power.Swap -> Cue.Swap
+                },
+            ),
+        )
         save()
         if (match.isOver) {
             val series = now.series
@@ -186,6 +196,8 @@ class GameViewModel(
         if (now.paused) return
         val match = now.match
         next = viewModelScope.launch {
+            // Nobody's time runs while a power is shown
+            if (match.last?.power != null) delay(POWER_TIME.toLong())
             when {
                 match.isOver -> {
                     delay(400)

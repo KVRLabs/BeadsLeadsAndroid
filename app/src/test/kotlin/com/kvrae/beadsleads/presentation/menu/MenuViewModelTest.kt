@@ -164,8 +164,8 @@ class MenuViewModelTest {
         val arcade = MenuState().show(MenuPanel.Arcade).show(MenuPanel.Level)
         assertEquals(true, arcade.arcade)
         assertEquals(MenuPanel.Arcade, arcade.parent)
-        val modes = arcade.show(arcade.parent).let { it.show(it.parent) }
-        assertEquals(MenuPanel.Modes, modes.panel)
-        assertEquals(false, modes.show(MenuPanel.Level).arcade)
+        val main = arcade.show(arcade.parent).let { it.show(it.parent) }
+        assertEquals(MenuPanel.Main, main.panel)
+        assertEquals(false, main.show(MenuPanel.Modes).show(MenuPanel.Level).arcade)
     }
 }

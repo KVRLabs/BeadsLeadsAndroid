@@ -117,7 +117,11 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
         picked = null
         power = null
     }
-    LaunchedEffect(match.moves, state.timeUp) { notice = if (state.timeUp) R.string.time_up else match.last?.power?.done }
+    LaunchedEffect(match.moves, state.timeUp) {
+        notice = null
+        delay(match.bannerTime.toLong())
+        notice = if (state.timeUp) R.string.time_up else match.last?.power?.done
+    }
     LaunchedEffect(notice, wrongCount) {
         if (notice == null) return@LaunchedEffect
         delay(1800)
@@ -297,6 +301,8 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
             if (state.review == null && (match.mode == Mode.VsPlayer || win.winner == Player.One)) Confetti(stage, LocalBeads.current[win.winner])
         }
 
+        PowerEffect(state, stage)
+
         // The first drop, then each player's first slide
         val tip = notice ?: (power ?: state.hint?.power)?.prompt?.takeIf { state.canPlay } ?: when {
             guided || !state.canPlay || state.hint != null -> null
@@ -359,7 +365,11 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val match = state.match
     val rest = stage.rest(match.beads, bead)
     val place = remember(stage) { Animatable(rest, Offset.VectorConverter) }
+    val settled = remember { arrayOf(rest) }
     LaunchedEffect(stage, rest, heldAt) {
+        val moved = settled[0] != rest
+        settled[0] = rest
+        if (moved && heldAt == null) delay(match.strikeDelay.toLong())
         if (heldAt != null) place.snapTo(heldAt) else place.animateTo(rest, spring(0.65f, 420f))
     }
 
@@ -372,7 +382,8 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
             return@LaunchedEffect
         }
         // A CPU bead lands after its flight
-        if (match.mode == Mode.VsCpu && bead > 2) delay(200)
+        if (match.mode == Mode.VsCpu && bead > 2) delay(200L)
+        delay(match.strikeDelay.toLong())
         squash.snapTo(1f)
         squash.animateTo(0f, keyframes {
             durationMillis = 420
@@ -399,7 +410,7 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val marks = LocalBeads.current.marks
     val ring by animateFloatAsState(if (ready) 1f else 0f, tween(220), label = "ready")
     val hinted = state.hint?.let { it.bead == bead || it.power == Power.Swap && it.to == match.beads[bead] } == true
-    val ice by animateFloatAsState(if (match.arcade?.frozen == bead) 1f else 0f, tween(300), label = "ice")
+    val ice by animateFloatAsState(if (match.arcade?.frozen == bead) 1f else 0f, tween(300, match.strikeDelay), label = "ice")
     val flake = rememberVectorPainter(Icons.Rounded.AcUnit)
 
     Canvas(

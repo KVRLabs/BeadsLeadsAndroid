@@ -7,7 +7,7 @@
     <string name="stats">STATS</string>
     <string name="how_to_play">COMMENT JOUER</string>
     <string name="back">RETOUR</string>
-    <string name="game_modes">MODES DE JEU</string>
+    <string name="classic_game">CLASSIQUE</string>
     <string name="vs_cpu">VS. CPU</string>
     <string name="vs_player">2 JOUEURS</string>
     <string name="cpu_level">NIVEAU DU CPU</string>
