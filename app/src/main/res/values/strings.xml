@@ -1,0 +1,91 @@
+<resources>
+    <string name="app_name">BeadsLeads</string>
+    <string name="studio">KVR Lab</string>
+    <string name="presents">PRESENTS</string>
+    <string name="skip_intro">Skip the intro</string>
+
+    <string name="play_game">PLAY</string>
+    <string name="settings">SETTINGS</string>
+    <string name="stats">STATS</string>
+    <string name="how_to_play">HOW TO PLAY</string>
+    <string name="back">BACK</string>
+
+    <string name="game_modes">GAME MODES</string>
+    <string name="vs_cpu">VS. CPU</string>
+    <string name="vs_player">VS. PLAYER</string>
+
+    <string name="cpu_level">CPU LEVEL</string>
+    <string name="easy">EASY</string>
+    <string name="easy_text">Finishes its lines, sometimes forgets to block yours</string>
+    <string name="normal">NORMAL</string>
+    <string name="normal_text">Never gives a game away, but slips now and then</string>
+    <string name="hard">HARD</string>
+    <string name="hard_text">Knows every position. Only a perfect game beats it.</string>
+
+    <string name="sound">SOUND</string>
+    <string name="vibration">VIBRATION</string>
+    <string name="bead_colors">BEAD COLORS</string>
+    <string name="classic">CLASSIC</string>
+    <string name="lemon">LEMON</string>
+    <string name="background">BACKGROUND</string>
+    <string name="sand">SAND</string>
+    <string name="garden">GARDEN</string>
+    <string name="move_timer">MOVE TIMER</string>
+    <string name="off">OFF</string>
+    <string name="seconds">%1$d S</string>
+    <string name="timer_note">Out of time? A random move is played for you.</string>
+
+    <string name="against_cpu">Your games against the CPU</string>
+    <string name="games_played">PLAYED</string>
+    <string name="games_won">WON</string>
+    <string name="win_streak">STREAK</string>
+    <string name="best_streak">BEST</string>
+    <string name="wins_by_level">WINS BY LEVEL</string>
+    <string name="reset_stats">RESET STATS</string>
+    <string name="reset_confirm">TAP AGAIN TO RESET</string>
+
+    <string name="rule_1">Each player has 3 beads.</string>
+    <string name="rule_2">Take turns: drag a bead from your tray onto any free point of the board.</string>
+    <string name="rule_3">Once your 3 beads are on the board, slide one along a line to the next point, if it is free. Beads can\'t jump over each other.</string>
+    <string name="rule_4">Line up your 3 beads in a row, a column or a diagonal to win. The same position three times is a draw.</string>
+    <string name="tap_tip">Tip: you can also tap a bead, then tap a point.</string>
+
+    <string name="pause">Pause</string>
+    <string name="hint">Show the best move</string>
+    <string name="pause_menu">PAUSED</string>
+    <string name="resume">RESUME</string>
+    <string name="restart">RESTART</string>
+    <string name="main_menu">MAIN MENU</string>
+
+    <string name="player_1">Player 1</string>
+    <string name="player_2">Player 2</string>
+    <string name="you">You</string>
+    <string name="cpu">CPU</string>
+    <string name="your_turn">YOUR TURN</string>
+    <string name="thinking">THINKING…</string>
+    <string name="waiting">WAITING</string>
+    <string name="who_starts">WHO STARTS?</string>
+    <string name="seconds_left">%1$s · %2$ds</string>
+
+    <string name="drag_hint">Drag a bead onto the board</string>
+    <string name="slide_hint">Slide a bead to a free point next to it</string>
+    <string name="stuck_hint">That bead is boxed in: try another one</string>
+    <string name="place_first">Place the beads from your tray first</string>
+    <string name="time_up">Time\'s up! A random move was played</string>
+
+    <string name="you_win">YOU WIN!</string>
+    <string name="you_lose">GAME OVER</string>
+    <string name="player_wins">%1$s wins!</string>
+    <string name="draw">IT\'S A DRAW</string>
+    <string name="draw_why">The same position came up three times.</string>
+    <string name="beat_cpu">You beat the CPU on %1$s!</string>
+    <string name="cpu_beat_you">The CPU got you this time.</string>
+    <string name="streak_now">%1$d wins in a row</string>
+    <string name="replay">PLAY AGAIN</string>
+    <string name="score">Score %1$d to %2$d</string>
+
+    <string name="a11y_bead">%1$s, bead %2$d</string>
+    <string name="a11y_on_point">On point %1$d</string>
+    <string name="a11y_in_tray">In the tray</string>
+    <string name="a11y_point">Point %1$d</string>
+</resources>
