@@ -224,6 +224,8 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
             val where = if (spot == Beads.TRAY) stringResource(R.string.a11y_in_tray) else stringResource(R.string.a11y_on_point, spot + 1)
             BeadPiece(
                 bead, state, stage, held?.takeIf { it.bead == bead }?.at, picked == bead, if (wrong == bead) wrongCount else 0,
+                // Not with a bead in hand: the open points show the way then
+                ready = state.canPlay && inHand == null && match.canMove(bead),
                 Modifier.semantics {
                     contentDescription = name
                     stateDescription = where
@@ -297,7 +299,7 @@ private fun Points(stage: Stage, open: List<Int>, target: Int?, hint: Move?) {
 }
 
 @Composable
-private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?, picked: Boolean, wrong: Int, modifier: Modifier) {
+private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?, picked: Boolean, wrong: Int, ready: Boolean, modifier: Modifier) {
     val match = state.match
     val rest = stage.rest(match.beads, bead)
     val place = remember(stage) { Animatable(rest, Offset.VectorConverter) }
@@ -308,7 +310,11 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val squash = remember { Animatable(0f) }
     val landed = match.last?.bead == bead
     LaunchedEffect(match.moves, landed) {
-        if (!landed) return@LaunchedEffect
+        // The next move may come before this one's bounce is over: it must not leave the bead flat
+        if (!landed) {
+            squash.animateTo(0f, tween(120))
+            return@LaunchedEffect
+        }
         // A CPU bead lands after its flight
         if (match.mode == Mode.VsCpu && bead > 2) delay(200)
         squash.snapTo(1f)
@@ -326,7 +332,7 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
             1f at 145
             -0.6f at 215
             0.6f at 290
-        })
+        }) else shake.animateTo(0f, tween(120))
     }
     val win = match.result as? Result.Win
     val wins = win != null && win.winner == ownerOf(bead)
@@ -335,6 +341,7 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val fade by animateFloatAsState(if (match.isOver && !wins) 0.6f else 1f, label = "fade")
     val color = LocalBeads.current[ownerOf(bead)]
     val marks = LocalBeads.current.marks
+    val ring by animateFloatAsState(if (ready) 1f else 0f, tween(220), label = "ready")
     val hinted = state.hint?.bead == bead
 
     Canvas(
@@ -351,6 +358,12 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
                 alpha = fade
             },
     ) {
+        // It can move: a white ring with a dark edge, seen on every board
+        if (ring > 0 && !hinted) {
+            val reach = size.minDimension / 2 + (2.5f + 2.5f * beat).dp.toPx() * ring
+            drawCircle(Candy.Ink, reach + 2.dp.toPx() * ring, alpha = ring)
+            drawCircle(Color.White, reach, alpha = ring)
+        }
         if (picked || hinted) drawCircle(Candy.Yellow, size.minDimension / 2 + (if (hinted) 4 + 4 * beat else 6f).dp.toPx())
         bead(color, mark = ownerOf(bead).takeIf { marks })
     }
