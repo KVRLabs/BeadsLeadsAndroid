@@ -32,12 +32,16 @@ android {
     buildFeatures {
         compose = true
     }
+    // The language can be changed in Settings, so every install needs all of them
+    bundle {
+        language.enableSplit = false
+    }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
     lint {
         // These checks crash in this lint version with Kotlin 2.1
-        disable += setOf("NullSafeMutableLiveData", "RememberInComposition", "FrequentlyChangingValue")
+        disable += setOf("NullSafeMutableLiveData", "RememberInComposition", "FrequentlyChangingValue", "AutoboxingStateCreation")
     }
 }
 
@@ -46,7 +50,8 @@ kotlin {
 }
 
 dependencies {
-    implementation(project(":game"))
+    implementation(project(":domain"))
+    implementation(project(":data"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -56,7 +61,6 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.foundation)
     implementation(libs.androidx.compose.icons)
-    implementation(libs.androidx.datastore.preferences)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
