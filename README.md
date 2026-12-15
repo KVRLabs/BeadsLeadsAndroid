@@ -37,7 +37,7 @@ With perfect play the first player wins by taking the centre. Hard plays the sol
 ```bash
 ./gradlew :app:installDebug                      # build and install
 ./gradlew :domain:test testDebugUnitTest         # tests
-./gradlew :app:assembleRelease                   # minified, unsigned
+./gradlew :app:assembleRelease                   # minified, signed when keystore.properties is there
 ```
 
 Needs JDK 21. Android 8.0 (API 26) and up.
