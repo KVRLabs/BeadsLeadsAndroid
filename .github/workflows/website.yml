@@ -2,7 +2,7 @@ name: Website
 
 on:
   push:
-    branches: [main]
+    branches: [store-website]
     paths: &paths
       - site/**
       - store/**
@@ -26,9 +26,9 @@ jobs:
         with:
           path: _site
 
-  # Pull requests only check that the site builds
+  # The site is published from its own branch; pull requests only check that it builds
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/store-website'
     needs: build
     runs-on: ubuntu-latest
     permissions:

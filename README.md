@@ -46,7 +46,7 @@ Needs JDK 21. Android 8.0 (API 26) and up.
 
 `site/build.py` makes the game's page and its privacy policy, in the three languages, from `site/` and the store texts in
 `store/listing`. Try it with `python3 site/build.py && python3 -m http.server -d _site`. GitHub Actions publishes it to GitHub Pages
-from `main`.
+from the `store-website` branch.
 
 ## Artwork
 
