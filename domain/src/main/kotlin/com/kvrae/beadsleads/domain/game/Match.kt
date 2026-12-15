@@ -45,6 +45,9 @@ data class Match(
 
     fun canPlay(move: Move) = mayPlay(ownerOf(move.bead)) && !isClosed(move.to) && beads.canMove(move)
 
+    /** Whether [bead] has somewhere to go right now */
+    fun canMove(bead: Int) = beads.movesOf(bead).any(::canPlay)
+
     /** Any legal move, by a random player if nobody has started yet. Only while the game goes on. */
     fun randomMove(random: Random = Random) = beads.movesOf(turn ?: Player.entries.random(random)).filterNot { isClosed(it.to) }.random(random)
 
