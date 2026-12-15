@@ -39,7 +39,6 @@ data class MenuState(
     /** Where Back goes */
     val parent get() = when (panel) {
         MenuPanel.Level, MenuPanel.Players -> if (arcade) MenuPanel.Arcade else MenuPanel.Modes
-        MenuPanel.Arcade -> MenuPanel.Modes
         else -> MenuPanel.Main
     }
 

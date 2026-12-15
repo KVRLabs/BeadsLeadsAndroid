@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SmartToy
@@ -75,21 +74,19 @@ private val Level.tone get() = when (this) {
 
 @Composable
 internal fun ModesPanel(send: (MenuIntent) -> Unit) {
-    CandyPanel(stringResource(R.string.game_modes)) {
+    CandyPanel(stringResource(R.string.classic_game), tone = Tone.Green) {
         Halves(
             first = { CandyButton(stringResource(R.string.vs_cpu), { send(MenuIntent.Open(MenuPanel.Level)) }, Modifier.fillMaxWidth().enter(1), Tone.Blue, ButtonSize.Large, Icons.Rounded.SmartToy) },
             second = { CandyButton(stringResource(R.string.vs_player), { send(MenuIntent.Open(MenuPanel.Players)) }, Modifier.fillMaxWidth().enter(2), Tone.Green, ButtonSize.Large, Icons.Rounded.People) },
         )
-        VSpace(14.dp)
-        CandyButton(stringResource(R.string.arcade), { send(MenuIntent.Open(MenuPanel.Arcade)) }, Modifier.fillMaxWidth().enter(3), Tone.Red, ButtonSize.Large, Icons.Rounded.Bolt)
-        BackButton(4, send)
+        BackButton(3, send)
     }
 }
 
 /** What the powers do, then who to play */
 @Composable
 internal fun ArcadePanel(send: (MenuIntent) -> Unit) {
-    CandyPanel(stringResource(R.string.arcade), tone = Tone.Red, width = if (LocalWide.current) 640.dp else 330.dp) {
+    CandyPanel(stringResource(R.string.arcade), tone = Tone.Yellow, width = if (LocalWide.current) 640.dp else 330.dp) {
         Halves(
             first = {
                 Power.entries.forEachIndexed { i, power ->

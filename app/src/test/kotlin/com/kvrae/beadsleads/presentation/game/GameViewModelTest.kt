@@ -393,4 +393,16 @@ class GameViewModelTest {
         assertEquals(3, vm.state.value.match.arcade!!.one.size)
         assertEquals(0, stats.stats.value.played)
     }
+
+    @Test
+    fun `the counter waits while a power is shown`() = test(Settings(timer = 10)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer, arcade = true))
+        listOf(0 to 0, 3 to 4, 1 to 1, 4 to 2, 2 to 6, 5 to 3).forEach { (bead, to) -> vm.play(bead, to) }
+        vm.send(GameIntent.Play(Move(2, 8, Power.Jump)))
+        advanceTimeBy(POWER_TIME.toLong())
+        assertEquals(10_000, vm.clock.value)
+        assertTrue(GameEffect.Feedback(Cue.Jump) in effects)
+        advanceTimeBy(1_050)
+        assertEquals(9_000, vm.clock.value)
+    }
 }

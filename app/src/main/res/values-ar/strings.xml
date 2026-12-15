@@ -7,7 +7,7 @@
     <string name="stats">الإحصائيات</string>
     <string name="how_to_play">كيف تلعب</string>
     <string name="back">رجوع</string>
-    <string name="game_modes">أوضاع اللعب</string>
+    <string name="classic_game">كلاسيكي</string>
     <string name="vs_cpu">ضد الحاسوب</string>
     <string name="vs_player">لاعبان</string>
     <string name="cpu_level">مستوى الحاسوب</string>

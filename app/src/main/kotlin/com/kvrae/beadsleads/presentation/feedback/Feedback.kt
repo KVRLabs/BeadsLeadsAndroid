@@ -17,6 +17,9 @@ enum class Cue {
 
     /** The counter nears its end, then reaches its last seconds, then zero */
     Tick, TickLast, TimeUp,
+
+    /** The powers of an arcade game */
+    Jump, Freeze, Swap,
 }
 
 /** Gives a cue, if sound or vibration is on. Every button uses it to click. */
@@ -39,7 +42,7 @@ fun rememberFeedback(settings: Settings): (Cue) -> Unit {
                         // The first ticks are only heard: a buzz is kept for the last seconds
                         Cue.Tick -> return@feedback
                         Cue.Click, Cue.TickLast -> HapticFeedbackType.ContextClick
-                        Cue.Drop -> HapticFeedbackType.Confirm
+                        Cue.Drop, Cue.Jump, Cue.Freeze, Cue.Swap -> HapticFeedbackType.Confirm
                         Cue.Fail, Cue.TimeUp -> HapticFeedbackType.Reject
                         Cue.GameOver -> HapticFeedbackType.LongPress
                     },
