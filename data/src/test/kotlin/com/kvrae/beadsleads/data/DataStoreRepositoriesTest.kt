@@ -10,6 +10,7 @@ import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
@@ -120,6 +121,16 @@ class DataStoreRepositoriesTest {
             games.save(it)
             assertEquals(it, games.saved.first())
         }
+    }
+
+    @Test
+    fun `an arcade game comes back with the powers already used`() = runTest {
+        val games = DataStoreGameRepository(store)
+        val moves = listOf(Move(0, 0), Move(3, 4), Move(1, 1), Move(4, 2), Move(2, 6), Move(5, 3), Move(2, 8, Power.Jump), Move(0, 0, Power.Freeze))
+        val game = SavedGame(Match.replay(Mode.VsCpu, Level.Easy, moves, arcade = true), Series())
+        assertEquals(setOf(Power.Freeze, Power.Swap), game.match.arcade!!.one)
+        games.save(game)
+        assertEquals(game, games.saved.first())
     }
 
     @Test

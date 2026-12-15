@@ -5,6 +5,7 @@ import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
@@ -374,5 +375,22 @@ class GameViewModelTest {
         advanceTimeBy(10_050)
         val cues = effects.filterIsInstance<GameEffect.Feedback>().map { it.cue }
         assertEquals(listOf(Cue.Tick, Cue.Tick, Cue.TickLast, Cue.TickLast, Cue.TickLast, Cue.TimeUp, Cue.Drop), cues)
+    }
+
+    @Test
+    fun `an arcade game stays one, counts apart and has no review`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer, arcade = true))
+        listOf(0 to 0, 3 to 4, 1 to 1, 4 to 2, 2 to 6, 5 to 3).forEach { (bead, to) -> vm.play(bead, to) }
+        vm.send(GameIntent.Play(Move(2, 8, Power.Jump)))
+        assertEquals(setOf(Power.Freeze, Power.Swap), vm.state.value.match.arcade!!.one)
+        vm.play(4, 5)
+        advanceTimeBy(3_000)
+        assertEquals(Player.Two, vm.state.value.match.winner)
+        vm.send(GameIntent.OpenReview)
+        runCurrent()
+        assertNull(vm.state.value.review)
+        vm.send(GameIntent.Restart)
+        assertEquals(3, vm.state.value.match.arcade!!.one.size)
+        assertEquals(0, stats.stats.value.played)
     }
 }

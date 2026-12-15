@@ -60,7 +60,8 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
                 when (state.panel) {
                     MenuPanel.Main -> MainMenu(state, send)
                     MenuPanel.Modes -> ModesPanel(send)
-                    MenuPanel.Level -> LevelPanel(state.settings, send)
+                    MenuPanel.Arcade -> ArcadePanel(send)
+                    MenuPanel.Level -> LevelPanel(state.settings, state.arcade, send)
                     MenuPanel.Players -> PlayersPanel(state.settings, send)
                     MenuPanel.Puzzles -> PuzzlesPanel(state, send)
                     MenuPanel.Settings -> SettingsPanel(state, send)

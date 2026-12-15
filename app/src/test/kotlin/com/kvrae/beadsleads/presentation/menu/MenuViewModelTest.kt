@@ -158,4 +158,14 @@ class MenuViewModelTest {
         vm.send(MenuIntent.Play(Mode.VsCpu, Level.Hard))
         assertEquals(MenuEffect.StartGame(Mode.VsCpu, Level.Hard), vm.effects.first())
     }
+
+    @Test
+    fun `back from an arcade game's levels goes to arcade, and a normal game is normal again`() {
+        val arcade = MenuState().show(MenuPanel.Arcade).show(MenuPanel.Level)
+        assertEquals(true, arcade.arcade)
+        assertEquals(MenuPanel.Arcade, arcade.parent)
+        val modes = arcade.show(arcade.parent).let { it.show(it.parent) }
+        assertEquals(MenuPanel.Modes, modes.panel)
+        assertEquals(false, modes.show(MenuPanel.Level).arcade)
+    }
 }

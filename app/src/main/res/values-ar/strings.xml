@@ -208,8 +208,8 @@
     <string name="next_puzzle">اللغز التالي</string>
     <string name="all_puzzles">كل الألغاز</string>
     <string name="fair_start">بداية عادلة</string>
-    <string name="fair_start_note">لا توضع الخرزة الأولى في المركز. واللعب المثالي ينتهي بالتعادل، حتى في المستوى الصعب.</string>
-    <string name="fair_start_hint">ابدأ من أي نقطة عدا المركز</string>
+    <string name="fair_start_note">لا يضع أي لاعب خرزته الأولى في المركز، ولا الحاسوب. واللعب المثالي ينتهي بالتعادل.</string>
+    <string name="fair_start_hint">الخرزة الأولى: أي نقطة عدا المركز</string>
     <string name="fair_start_notice">بداية عادلة: ليس في المركز</string>
     <string name="marks">علامات على الخرز</string>
     <string name="marks_note">دائرة وعلامة ×، للتمييز بينها دون الألوان.</string>
@@ -223,4 +223,27 @@
         <item quantity="many">هل تفوز في %1$d نقلة؟</item>
         <item quantity="other">هل تفوز في %1$d نقلة؟</item>
     </plurals>
+
+    <!-- Arcade -->
+    <string name="arcade">أركيد</string>
+    <string name="arcade_text">لكل لاعب القدرات الثلاث نفسها، مرة واحدة لكل قدرة. لا تكمل القدرة خطًا، فلا يفوز أحد بها وحدها.</string>
+    <string name="hard_arcade_text">يخطط لعدة نقلات ويحتفظ بقدراته</string>
+    <string name="arcade_hint">جديد: المس قدرة لتستعملها مرة واحدة</string>
+    <string name="jump">قفزة</string>
+    <string name="jump_text">تنتقل خرزة إلى أي نقطة فارغة</string>
+    <string name="jump_prompt">القفزة: انقل خرزة إلى نقطة بعيدة</string>
+    <string name="jump_done">قفزة!</string>
+    <string name="freeze">تجميد</string>
+    <string name="freeze_text">خرزة للخصم لا تتحرك في دوره التالي</string>
+    <string name="freeze_prompt">التجميد: المس خرزة للخصم</string>
+    <string name="freeze_done">تجمدت لدور واحد!</string>
+    <string name="freeze_refused">لن تبقى للخصم أي نقلة</string>
+    <string name="frozen_hint">هذه الخرزة مجمدة في هذا الدور</string>
+    <string name="swap">تبديل</string>
+    <string name="swap_text">خرزة تتبادل المكان مع خرزة مجاورة للخصم</string>
+    <string name="swap_prompt">التبديل: انقل خرزة إلى خرزة مجاورة للخصم</string>
+    <string name="swap_done">تم التبديل!</string>
+    <string name="power_used">استُعملت في هذه المباراة</string>
+    <string name="power_no_use">لا يمكن استعمالها الآن</string>
+    <string name="power_no_line">لا يمكن لقدرة أن تكمل خطًا</string>
 </resources>

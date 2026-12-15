@@ -15,6 +15,7 @@ import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
@@ -122,6 +123,7 @@ internal class DataStoreStatsRepository(private val store: DataStore<Preferences
     private val streak = intPreferencesKey("streak")
     private val bestStreak = intPreferencesKey("best_streak")
     private val matchesWon = intPreferencesKey("matches_won")
+    private val arcadeWins = intPreferencesKey("arcade_wins")
     private fun wins(level: Level) = intPreferencesKey("wins_${level.name}")
 
     override val stats = store.data.map(::read).distinctUntilChanged()
@@ -132,6 +134,7 @@ internal class DataStoreStatsRepository(private val store: DataStore<Preferences
         streak = p[streak] ?: 0,
         bestStreak = p[bestStreak] ?: 0,
         matchesWon = p[matchesWon] ?: 0,
+        arcadeWins = p[arcadeWins] ?: 0,
     )
 
     override suspend fun update(change: (Stats) -> Stats) {
@@ -142,14 +145,16 @@ internal class DataStoreStatsRepository(private val store: DataStore<Preferences
             p[streak] = next.streak
             p[bestStreak] = next.bestStreak
             p[matchesWon] = next.matchesWon
+            p[arcadeWins] = next.arcadeWins
         }
     }
 }
 
 /**
  * Kept as text: mode, level, both scores, the moves, when hints and undo are back, the wins the match is played to, who
- * started and whether the center was closed to the first bead, such as `VsCpu|Hard|1|0|0-0 3-1|6|0|3|One|true`.
- * Version 2.0.0 stopped before the last three.
+ * started, whether the center was closed to the first bead and whether it has powers, such as
+ * `VsCpu|Hard|1|0|0-0 3-1|6|0|3|One|true|false`. A move with a power ends in its name: `0-8-Jump`. Version 2.0.0 stopped
+ * before the last four.
  */
 internal class DataStoreGameRepository(private val store: DataStore<Preferences>) : GameRepository {
     private val game = stringPreferencesKey("game")
@@ -161,19 +166,19 @@ internal class DataStoreGameRepository(private val store: DataStore<Preferences>
     }
 
     private fun write(game: SavedGame) = with(game) {
-        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { "${it.bead}-${it.to}" }, hintReadyAt, undoReadyAt, series.target, match.first?.name.orEmpty(), match.fairStart).joinToString("|")
+        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { listOfNotNull(it.bead, it.to, it.power?.name).joinToString("-") }, hintReadyAt, undoReadyAt, series.target, match.first?.name.orEmpty(), match.fairStart, match.isArcade).joinToString("|")
     }
 
     /** Null for anything that isn't a legal unfinished game: there is just nothing to continue then */
     private fun read(text: String): SavedGame? = runCatching {
         val parts = text.split("|")
         val (mode, level, one, two, moves) = parts
-        val history = moves.split(" ").filter(String::isNotEmpty).map { move -> move.split("-").let { (bead, to) -> Move(bead.toInt(), to.toInt()) } }
+        val history = moves.split(" ").filter(String::isNotEmpty).map { move -> move.split("-").let { Move(it[0].toInt(), it[1].toInt(), it.getOrNull(2)?.let(Power::valueOf)) } }
         fun number(i: Int) = parts.getOrNull(i)?.toInt() ?: 0
         val first = Player.entries.find { it.name == parts.getOrNull(8) }
         val match = Mode.entries.first { it.name == mode }.let { m ->
             val l = Level.entries.first { it.name == level }
-            Match.replay(m, l, history, first ?: Match.firstIn(m, history), fairStart = parts.getOrNull(9).toBoolean())
+            Match.replay(m, l, history, first ?: Match.firstIn(m, history), fairStart = parts.getOrNull(9).toBoolean(), arcade = parts.getOrNull(10).toBoolean())
         }
         SavedGame(match, Series(one.toInt(), two.toInt(), number(7)), number(5), number(6)).takeIf { it.isWorthKeeping }
     }.getOrNull()

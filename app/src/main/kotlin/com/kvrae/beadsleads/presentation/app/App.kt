@@ -68,7 +68,7 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
         menu.effects.collect { effect ->
             when (effect) {
                 is MenuEffect.StartGame -> {
-                    game.send(GameIntent.Start(effect.mode, effect.level, effect.firstTo))
+                    game.send(GameIntent.Start(effect.mode, effect.level, effect.firstTo, effect.arcade))
                     app.send(AppIntent.ShowGame)
                 }
                 MenuEffect.Learn -> {

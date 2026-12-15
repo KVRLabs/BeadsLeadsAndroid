@@ -16,14 +16,13 @@ import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.model.achievement
 
-enum class MenuPanel { Main, Modes, Level, Players, Puzzles, Settings, Stats, Achievements }
+enum class MenuPanel { Main, Modes, Arcade, Level, Players, Puzzles, Settings, Stats, Achievements }
 enum class SettingsTab { General, Game, Look }
-
-/** Where Back goes from each panel */
-val MenuPanel.parent get() = if (this == MenuPanel.Level || this == MenuPanel.Players) MenuPanel.Modes else MenuPanel.Main
 
 data class MenuState(
     val panel: MenuPanel = MenuPanel.Main,
+    /** The game being set up has powers */
+    val arcade: Boolean = false,
     val tab: SettingsTab = SettingsTab.General,
     val settings: Settings = Settings(),
     val stats: Stats = Stats(),
@@ -37,6 +36,18 @@ data class MenuState(
     val collection: PuzzleCollection = PuzzleCollection(),
     val unlocked: Set<Achievement> = emptySet(),
 ) {
+    /** Where Back goes */
+    val parent get() = when (panel) {
+        MenuPanel.Level, MenuPanel.Players -> if (arcade) MenuPanel.Arcade else MenuPanel.Modes
+        MenuPanel.Arcade -> MenuPanel.Modes
+        else -> MenuPanel.Main
+    }
+
+    fun show(panel: MenuPanel) = copy(
+        panel = panel,
+        arcade = panel == MenuPanel.Arcade || arcade && (panel == MenuPanel.Level || panel == MenuPanel.Players),
+    )
+
     fun canUse(look: Look) = look.achievement.let { it == null || it in unlocked }
 }
 
@@ -74,7 +85,7 @@ sealed interface MenuIntent {
 }
 
 sealed interface MenuEffect {
-    data class StartGame(val mode: Mode, val level: Level, val firstTo: Int = 0) : MenuEffect
+    data class StartGame(val mode: Mode, val level: Level, val firstTo: Int = 0, val arcade: Boolean = false) : MenuEffect
     data object Learn : MenuEffect
     data class SolvePuzzle(val number: Int?) : MenuEffect
     data class ContinueGame(val game: SavedGame) : MenuEffect

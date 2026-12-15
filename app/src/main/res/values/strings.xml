@@ -219,8 +219,8 @@
     <string name="next_puzzle">NEXT PUZZLE</string>
     <string name="all_puzzles">ALL PUZZLES</string>
     <string name="fair_start">FAIR START</string>
-    <string name="fair_start_note">The first bead can\'t go in the center. Perfect play is then a draw, also against Hard.</string>
-    <string name="fair_start_hint">Start anywhere but the center</string>
+    <string name="fair_start_note">Nobody\'s first bead can go in the center, not even the CPU\'s. Perfect play is then a draw.</string>
+    <string name="fair_start_hint">First bead: anywhere but the center</string>
     <string name="fair_start_notice">Fair start: not in the center</string>
     <string name="marks">MARKS ON BEADS</string>
     <string name="marks_note">A ring and a cross, to tell them apart without colors.</string>
@@ -230,4 +230,27 @@
         <item quantity="one">Can you win in %1$d move?</item>
         <item quantity="other">Can you win in %1$d moves?</item>
     </plurals>
+
+    <!-- Arcade -->
+    <string name="arcade">ARCADE</string>
+    <string name="arcade_text">Both players get the same three powers, once each. A power can\'t finish a line, so nobody wins with one alone.</string>
+    <string name="hard_arcade_text">Plans several moves ahead and saves its powers</string>
+    <string name="arcade_hint">New: tap a power to use it, once each</string>
+    <string name="jump">JUMP</string>
+    <string name="jump_text">A bead goes to any free point</string>
+    <string name="jump_prompt">Jump: move a bead to any far point</string>
+    <string name="jump_done">Jump!</string>
+    <string name="freeze">FREEZE</string>
+    <string name="freeze_text">An opponent\'s bead misses their next turn</string>
+    <string name="freeze_prompt">Freeze: tap an opponent\'s bead</string>
+    <string name="freeze_done">Frozen for one turn!</string>
+    <string name="freeze_refused">They would have no move left</string>
+    <string name="frozen_hint">That bead is frozen for this turn</string>
+    <string name="swap">SWAP</string>
+    <string name="swap_text">A bead trades places with an opponent\'s bead next to it</string>
+    <string name="swap_prompt">Swap: move a bead onto one next to it</string>
+    <string name="swap_done">Swapped!</string>
+    <string name="power_used">Already used in this game</string>
+    <string name="power_no_use">No use for it right now</string>
+    <string name="power_no_line">A power can\'t finish a line</string>
 </resources>

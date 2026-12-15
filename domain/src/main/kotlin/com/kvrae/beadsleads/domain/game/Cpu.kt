@@ -17,7 +17,7 @@ object Cpu {
         return beads.movesOf(player).filter { (beads[it.bead] != Beads.TRAY || it.bead == tray) && !match.isClosed(it.to) }.map { move ->
             val after = beads.after(move)
             val mine = after.maskOf(player)
-            val reply = Solver.value(opponent, mine)
+            val reply = match.valueAfter(move)
             val wins = hasLine(mine)
             var score = when {
                 wins -> 10_000.0
@@ -37,13 +37,14 @@ object Cpu {
 
     /** The best move for the player whose turn it is: what Hard plays, and what the Hint button shows */
     fun best(match: Match, player: Player, random: Random = Random): Move =
-        options(match, player, random).maxBy { it.score }.move
+        if (match.isArcade) ArcadeCpu.best(match, player, random) else options(match, player, random).maxBy { it.score }.move
 
     /**
      * Hard never misses a win. Normal plays like it a third of the time, and otherwise picks any move that doesn't
      * lose at once. Easy usually finishes its own lines but often forgets to block.
      */
     fun move(match: Match, player: Player, random: Random = Random): Move {
+        if (match.isArcade) return ArcadeCpu.move(match, player, random)
         val options = options(match, player, random)
         val best = options.maxBy { it.score }.move
         val win = options.firstOrNull { it.wins }?.move

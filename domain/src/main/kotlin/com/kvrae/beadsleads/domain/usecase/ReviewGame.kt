@@ -22,7 +22,7 @@ class ReviewGame(private val background: CoroutineDispatcher = Dispatchers.Defau
     private fun judge(before: Match, move: Move): ReviewedMove {
         val player = ownerOf(move.bead)
         // From the opponent's side, who moves next: below 0 they lose, above 0 they win
-        fun reply(move: Move) = Solver.value(before.beads.after(move), player.other)
+        fun reply(move: Move) = before.valueAfter(move)
         // Best first: the fastest win, then a draw, then the slowest loss
         fun rank(reply: Int) = when {
             reply < 0 -> 1000 + reply

@@ -11,7 +11,11 @@ enum class Player {
 
 fun ownerOf(bead: Int) = if (bead < 3) Player.One else Player.Two
 
-data class Move(val bead: Int, val to: Int)
+/** A bead to a point. With a [power], see there what it does: [Power.Freeze] names the opponent's bead and the point it is on. */
+data class Move(val bead: Int, val to: Int, val power: Power? = null) {
+    /** Whose move it is */
+    val player get() = ownerOf(bead).let { if (power == Power.Freeze) it.other else it }
+}
 
 /**
  * The six beads on the 3×3 board: the point (0–8, row by row) each one sits on, or [TRAY].
@@ -38,7 +42,12 @@ data class Beads(val spots: List<Int> = List(6) { TRAY }) {
 
     fun movesOf(player: Player) = player.beads.flatMap(::movesOf)
 
-    fun after(move: Move) = Beads(spots.mapIndexed { bead, spot -> if (bead == move.bead) move.to else spot })
+    /** A bead on the point moved to only happens in a swap, and goes the other way */
+    fun after(move: Move) = Beads(
+        spots.mapIndexed { bead, spot -> if (bead == move.bead) move.to else if (spot == move.to) spots[move.bead] else spot },
+    )
+
+    fun isNextTo(from: Int, to: Int) = from != TRAY && ADJACENT[from] has to
 
     /** The points a player holds, as a bitmask */
     fun maskOf(player: Player) = player.beads.fold(0) { mask, bead -> if (spots[bead] == TRAY) mask else mask or (1 shl spots[bead]) }

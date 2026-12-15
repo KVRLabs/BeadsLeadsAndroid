@@ -61,7 +61,7 @@ data class ReviewState(val review: Review, val at: Int = 0) {
 
 sealed interface GameIntent {
     /** A first game, with the score back at zero. With [firstTo], a match to that many wins. */
-    data class Start(val mode: Mode, val level: Level = Level.Normal, val firstTo: Int = 0) : GameIntent
+    data class Start(val mode: Mode, val level: Level = Level.Normal, val firstTo: Int = 0, val arcade: Boolean = false) : GameIntent
 
     /** Picks up the game that was left unfinished */
     data class Continue(val game: SavedGame) : GameIntent
