@@ -42,6 +42,8 @@ import com.kvrae.beadsleads.presentation.components.Label
 import com.kvrae.beadsleads.presentation.components.LocalWide
 import com.kvrae.beadsleads.presentation.components.Note
 import com.kvrae.beadsleads.presentation.components.Overlay
+import com.kvrae.beadsleads.presentation.components.Trophy
+import com.kvrae.beadsleads.presentation.components.UnlockedLook
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
 import com.kvrae.beadsleads.presentation.components.rays
@@ -50,11 +52,11 @@ import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
 
 @Composable
-internal fun PauseMenu(send: (GameIntent) -> Unit) = Overlay {
+internal fun PauseMenu(isMatch: Boolean, send: (GameIntent) -> Unit) = Overlay {
     CandyPanel(stringResource(R.string.pause_menu), tone = Tone.Blue, width = 310.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CandyButton(stringResource(R.string.resume), { send(GameIntent.Resume) }, Modifier.fillMaxWidth().enter(1), icon = Icons.Rounded.PlayArrow)
-            CandyButton(stringResource(R.string.restart), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(2), Tone.Yellow, icon = Icons.Rounded.Replay)
+            CandyButton(stringResource(if (isMatch) R.string.restart_match else R.string.restart), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(2), Tone.Yellow, icon = Icons.Rounded.Replay)
             CandyButton(stringResource(R.string.main_menu), { send(GameIntent.Leave) }, Modifier.fillMaxWidth().enter(3), Tone.Cream, ButtonSize.Small, Icons.Rounded.Home)
         }
     }
@@ -66,22 +68,26 @@ internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay 
     val winner = match.winner
     val cpu = match.mode == Mode.VsCpu
     val happy = winner != null && (!cpu || winner == Player.One)
+    val series = state.series
+    val matchOver = series.winner != null
     val title = when {
         winner == null -> stringResource(R.string.draw)
         !cpu -> stringResource(R.string.player_wins, state.nameOf(winner))
-        happy -> stringResource(R.string.you_win)
-        else -> stringResource(R.string.you_lose)
+        happy -> stringResource(if (matchOver) R.string.match_won else R.string.you_win)
+        else -> stringResource(if (matchOver) R.string.match_lost else R.string.you_lose)
     }
     CandyPanel(title, tone = if (winner == null) Tone.Blue else if (happy) Tone.Green else Tone.Red, width = if (LocalWide.current) 560.dp else 320.dp) {
         Halves(
             first = {
                 val turn by rememberInfiniteTransition(label = "rays").animateFloat(0f, 360f, infiniteRepeatable(tween(14_000, easing = LinearEasing)), label = "turn")
                 Box(Modifier.fillMaxWidth().height(96.dp).drawBehind { if (happy) rays(110.dp.toPx(), turn, 0.9f) }, Alignment.Center) {
-                    if (winner != null) BeadDot(winner, 80.dp, Modifier.enter(1))
+                    if (winner != null && matchOver) Trophy(winner, Modifier.enter(1))
+                    else if (winner != null) BeadDot(winner, 80.dp, Modifier.enter(1))
                     else Row(horizontalArrangement = Arrangement.spacedBy((-12).dp)) { Player.entries.forEach { BeadDot(it, 64.dp, Modifier.enter(1 + it.ordinal)) } }
                 }
                 val why = when {
                     winner == null -> stringResource(R.string.draw_why)
+                    matchOver -> stringResource(R.string.match_over)
                     !cpu -> null
                     happy -> stringResource(R.string.beat_cpu, stringResource(match.level.title))
                     else -> stringResource(R.string.cpu_beat_you)
@@ -90,6 +96,7 @@ internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay 
                 if (cpu && happy && state.stats.streak > 1) Label(stringResource(R.string.streak_now, state.stats.streak), 18.sp, Modifier.enter(3), Candy.GreenDark)
             },
             second = {
+                state.unlocked.forEach { UnlockedLook(it, Modifier.enter(3)) }
                 val score = stringResource(R.string.score, state.series.one, state.series.two)
                 Row(
                     Modifier.enter(3).outlined(Color.White, 99.dp).padding(horizontal = 18.dp, vertical = 9.dp).semantics(mergeDescendants = true) { contentDescription = score },
@@ -100,7 +107,8 @@ internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay 
                     Label("${state.series.one} – ${state.series.two}", 24.sp)
                     BeadDot(Player.Two, 22.dp)
                 }
-                CandyButton(stringResource(R.string.replay), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(4), icon = Icons.Rounded.Replay)
+                if (series.target > 0 && !matchOver) Note(stringResource(R.string.first_to_wins, series.target), Modifier.enter(3))
+                CandyButton(stringResource(if (series.target == 0) R.string.replay else if (matchOver) R.string.new_match else R.string.next_game), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(4), icon = Icons.Rounded.Replay)
                 CandyButton(stringResource(R.string.review), { send(GameIntent.OpenReview) }, Modifier.width(220.dp).enter(5), Tone.Blue, ButtonSize.Small, Icons.Rounded.Search)
                 CandyButton(stringResource(R.string.main_menu), { send(GameIntent.Leave) }, Modifier.width(220.dp).enter(6), Tone.Cream, ButtonSize.Small, Icons.Rounded.Home)
             },

@@ -1,9 +1,13 @@
 package com.kvrae.beadsleads.presentation
 
+import com.kvrae.beadsleads.domain.model.Achievement
+import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.domain.repository.AchievementRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
+import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +34,20 @@ class FakeGames(game: SavedGame? = null) : GameRepository {
     override val saved = MutableStateFlow(game)
     override suspend fun save(game: SavedGame?) {
         saved.value = game
+    }
+}
+
+class FakePuzzles(progress: PuzzleProgress = PuzzleProgress()) : PuzzleRepository {
+    override val progress = MutableStateFlow(progress)
+    override suspend fun update(change: (PuzzleProgress) -> PuzzleProgress) = progress.update(change)
+}
+
+class FakeAchievements : AchievementRepository {
+    override val unlocked = MutableStateFlow(emptySet<Achievement>())
+    override suspend fun add(achievements: List<Achievement>): List<Achievement> {
+        val new = achievements - unlocked.value
+        unlocked.value += new
+        return new
     }
 }
 

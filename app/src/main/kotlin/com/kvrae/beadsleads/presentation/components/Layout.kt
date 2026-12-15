@@ -36,11 +36,11 @@ fun ScrollCentered(content: @Composable () -> Unit) {
     }
 }
 
-/** Two halves of a card: stacked, or side by side on a short wide screen */
+/** Two halves of a card: stacked, or side by side on a short wide screen, where long ones line up at the [top] */
 @Composable
-fun Halves(gap: Dp = 14.dp, first: @Composable () -> Unit, second: @Composable () -> Unit) {
+fun Halves(gap: Dp = 14.dp, top: Boolean = false, first: @Composable () -> Unit, second: @Composable () -> Unit) {
     if (LocalWide.current) {
-        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(20.dp), if (top) Alignment.Top else Alignment.CenterVertically) {
             Column(Modifier.weight(1f), Arrangement.spacedBy(gap), Alignment.CenterHorizontally) { first() }
             Column(Modifier.weight(1f), Arrangement.spacedBy(gap), Alignment.CenterHorizontally) { second() }
         }

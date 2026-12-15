@@ -9,10 +9,13 @@ import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
+import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
@@ -89,6 +92,7 @@ class DataStoreRepositoriesTest {
         val all = Settings(
             sound = false, vibration = false, BeadColors.Royal, Background.Night, timer = 30,
             BoardStyle.Ice, Starter.Turns, hintEvery = 5, undo = false, Language.French,
+            firstTo = 5, nameOne = "Lina", nameTwo = "علي",
         )
         settings.update { all }
         assertEquals(all, settings.settings.first())
@@ -106,9 +110,35 @@ class DataStoreRepositoriesTest {
     }
 
     @Test
+    fun `a match comes back between two games, with who starts the next one`() = runTest {
+        val games = DataStoreGameRepository(store)
+        listOf(
+            SavedGame(Match(Mode.VsCpu, Level.Hard, first = Player.Two), Series(1, 2, target = 3)),
+            SavedGame(Match(Mode.VsPlayer), Series(0, 1, target = 5)),
+        ).forEach {
+            games.save(it)
+            assertEquals(it, games.saved.first())
+        }
+    }
+
+    @Test
+    fun `puzzles and achievements are kept, and an achievement is only new once`() = runTest {
+        val puzzles = DataStorePuzzleRepository(store)
+        assertEquals(PuzzleProgress(), puzzles.progress.first())
+        puzzles.update { it.plus(100, perfect = true) }
+        puzzles.update { it.plus(101, perfect = false) }
+        assertEquals(PuzzleProgress(2, 1, 101, 2, 2), puzzles.progress.first())
+
+        val achievements = DataStoreAchievementRepository(store)
+        assertEquals(listOf(Achievement.FirstWin), achievements.add(listOf(Achievement.FirstWin)))
+        assertEquals(listOf(Achievement.BeatHard), achievements.add(listOf(Achievement.FirstWin, Achievement.BeatHard)))
+        assertEquals(setOf(Achievement.FirstWin, Achievement.BeatHard), achievements.unlocked.first())
+    }
+
+    @Test
     fun `a damaged or finished game is not continued`() = runTest {
         val games = DataStoreGameRepository(store)
-        listOf("", "nonsense", "VsCpu|Hard|0|0|", "VsCpu|Hard|0|0|0-4 3-4", "VsCpu|Hard|0|0|9-4", "VsPlayer|Normal|0|0|0-0 3-3 1-1 4-4 2-2").forEach { text ->
+        listOf("", "nonsense", "VsCpu|Hard|0|0|", "VsCpu|Hard|3|0||0|0|3|One", "VsCpu|Hard|0|0|0-4 3-4", "VsCpu|Hard|0|0|9-4", "VsPlayer|Normal|0|0|0-0 3-3 1-1 4-4 2-2").forEach { text ->
             store.edit { it[stringPreferencesKey("game")] = text }
             assertNull(text, games.saved.first())
         }

@@ -4,15 +4,21 @@ import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
+import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
+import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
+import com.kvrae.beadsleads.presentation.FakeAchievements
 import com.kvrae.beadsleads.presentation.FakeGames
+import com.kvrae.beadsleads.presentation.FakePuzzles
 import com.kvrae.beadsleads.presentation.FakeSettings
 import com.kvrae.beadsleads.presentation.FakeStats
 import com.kvrae.beadsleads.presentation.MainDispatcherRule
@@ -21,6 +27,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -32,7 +40,10 @@ class MenuViewModelTest {
     private val settings = FakeSettings()
     private val stats = FakeStats(Stats(played = 3))
     private val games = FakeGames()
-    private val vm by lazy { MenuViewModel(settings, stats, games) }
+    private val puzzles = FakePuzzles(PuzzleProgress(lastDay = 100))
+    private val achievements = FakeAchievements()
+    private var day = 100L
+    private val vm by lazy { MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements)) { day } }
 
     @Test
     fun `back goes from the levels to the modes to the menu`() {
@@ -41,6 +52,49 @@ class MenuViewModelTest {
         assertEquals(MenuPanel.Modes, vm.state.value.panel)
         vm.send(MenuIntent.Back)
         assertEquals(MenuPanel.Main, vm.state.value.panel)
+    }
+
+    @Test
+    fun `a locked look can't be picked until it is unlocked`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.SetBoard(BoardStyle.Rose))
+        runCurrent()
+        assertEquals(BoardStyle.Honey, settings.settings.value.board)
+        achievements.add(listOf(Achievement.FirstWin))
+        runCurrent()
+        vm.send(MenuIntent.SetBoard(BoardStyle.Rose))
+        runCurrent()
+        assertEquals(BoardStyle.Rose, settings.settings.value.board)
+    }
+
+    @Test
+    fun `wins from before there were achievements count, and clearing the stats takes none away`() = runTest(main.dispatcher) {
+        stats.update { Stats(played = 12, wins = mapOf(Level.Hard to 10)) }
+        vm
+        runCurrent()
+        val expected = setOf(Achievement.FirstWin, Achievement.TenWins, Achievement.BeatHard)
+        assertEquals(expected, vm.state.value.unlocked)
+        vm.send(MenuIntent.ResetStats)
+        runCurrent()
+        assertEquals(expected, vm.state.value.unlocked)
+    }
+
+    @Test
+    fun `the next day brings a new puzzle`() = runTest(main.dispatcher) {
+        vm
+        runCurrent()
+        assertTrue(vm.state.value.puzzleSolved)
+        day++
+        vm.send(MenuIntent.Refresh)
+        assertFalse(vm.state.value.puzzleSolved)
+    }
+
+    @Test
+    fun `the players' names are tidied, kept, and survive a reset`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.PlayTogether("Lina ", "A very long name indeed"))
+        vm.send(MenuIntent.ResetSettings)
+        runCurrent()
+        assertEquals("Lina", settings.settings.value.nameOne)
+        assertEquals("A very long", settings.settings.value.nameTwo)
     }
 
     @Test

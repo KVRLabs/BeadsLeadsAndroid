@@ -1,5 +1,6 @@
 package com.kvrae.beadsleads.presentation.game
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -14,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.runtime.Composable
@@ -21,16 +23,19 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.presentation.components.Backdrop
 import com.kvrae.beadsleads.presentation.components.Label
 import com.kvrae.beadsleads.presentation.components.LevelDots
@@ -49,7 +54,9 @@ internal fun GameState.nameOf(player: Player) = stringResource(
         player == Player.One -> R.string.player_1
         else -> R.string.player_2
     },
-)
+).let { name -> if (match.mode == Mode.VsPlayer) settings.nameOf(player).ifEmpty { name } else name }
+
+private fun Settings.nameOf(player: Player) = if (player == Player.One) nameOne else nameTwo
 
 @Composable
 fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> Unit) {
@@ -67,9 +74,17 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
                         Alignment.CenterVertically,
                     ) {
                         if (match.mode == Mode.VsCpu) {
-                            LevelDots(match.level)
-                            Label(stringResource(match.level.title), 18.sp, fit = true)
-                        } else Label(stringResource(R.string.vs_player), 18.sp, fit = true)
+                            // A match needs the room for its target
+                            if (state.series.target == 0) LevelDots(match.level)
+                            Label(stringResource(match.level.title), 18.sp, Modifier.weight(1f, fill = false), fit = true)
+                        } else Label(stringResource(R.string.vs_player), 18.sp, Modifier.weight(1f, fill = false), fit = true)
+                        if (state.series.target > 0) {
+                            val label = stringResource(R.string.first_to_wins, state.series.target)
+                            Row(Modifier.clearAndSetSemantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically) {
+                                Image(Icons.Rounded.EmojiEvents, null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Candy.Ink))
+                                Label("${state.series.target}", 18.sp)
+                            }
+                        }
                     }
                 }
                 if (state.settings.undo) {
@@ -106,7 +121,7 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
                 Board(shown ?: state, clock, send, stage)
             }
         }
-        if (state.paused) PauseMenu(send)
+        if (state.paused) PauseMenu(state.series.target > 0, send)
         if (state.resultShown && state.review == null) ResultCard(state, send)
     }
 }

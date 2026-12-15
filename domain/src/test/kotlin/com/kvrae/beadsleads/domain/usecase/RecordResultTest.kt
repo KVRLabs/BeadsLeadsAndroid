@@ -5,6 +5,7 @@ import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.game.Result
+import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,16 @@ class RecordResultTest {
         assertEquals(Stats(3, mapOf(Level.Hard to 2), streak = 2, bestStreak = 2), repository.stats.value)
         record(over(win(Player.Two)))
         assertEquals(Stats(4, mapOf(Level.Hard to 2), streak = 0, bestStreak = 2), repository.stats.value)
+    }
+
+    @Test
+    fun `a match counts once, when its last game is won`() = runTest {
+        record(over(win(Player.One)), Series(2, 1, target = 3))
+        assertEquals(0, repository.stats.value.matchesWon)
+        record(over(win(Player.One)), Series(3, 1, target = 3))
+        record(over(win(Player.Two)), Series(1, 3, target = 3))
+        assertEquals(1, repository.stats.value.matchesWon)
+        assertEquals(3, repository.stats.value.played)
     }
 
     @Test

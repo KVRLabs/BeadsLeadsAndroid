@@ -16,6 +16,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QuestionMark
@@ -49,11 +52,13 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
         key(state.panel) {
             ScrollCentered {
                 when (state.panel) {
-                    MenuPanel.Main -> MainMenu(state.unfinished != null, send)
+                    MenuPanel.Main -> MainMenu(state, send)
                     MenuPanel.Modes -> ModesPanel(send)
-                    MenuPanel.Level -> LevelPanel(send)
-                    MenuPanel.Settings -> SettingsPanel(state.settings, state.tab, send)
+                    MenuPanel.Level -> LevelPanel(state.settings, send)
+                    MenuPanel.Players -> PlayersPanel(state.settings, send)
+                    MenuPanel.Settings -> SettingsPanel(state, send)
                     MenuPanel.Stats -> StatsPanel(state.stats, send)
+                    MenuPanel.Achievements -> AchievementsPanel(state, send)
                 }
             }
         }
@@ -61,7 +66,7 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
 }
 
 @Composable
-private fun MainMenu(canContinue: Boolean, send: (MenuIntent) -> Unit) {
+private fun MainMenu(state: MenuState, send: (MenuIntent) -> Unit) {
     val logo = @Composable {
         val float = rememberInfiniteTransition(label = "logo")
         val t by float.animateFloat(-1f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "float")
@@ -77,12 +82,18 @@ private fun MainMenu(canContinue: Boolean, send: (MenuIntent) -> Unit) {
     }
     val buttons = @Composable {
         Column(Modifier.width(300.dp), Arrangement.spacedBy(12.dp)) {
-            if (canContinue) CandyButton(stringResource(R.string.continue_game), { send(MenuIntent.Continue) }, Modifier.fillMaxWidth().enter(0), Tone.Red, icon = Icons.Rounded.History)
+            if (state.unfinished != null) CandyButton(stringResource(R.string.continue_game), { send(MenuIntent.Continue) }, Modifier.fillMaxWidth().enter(0), Tone.Red, icon = Icons.Rounded.History)
             CandyButton(stringResource(R.string.play_game), { send(MenuIntent.Open(MenuPanel.Modes)) }, Modifier.fillMaxWidth().enter(1), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
+            CandyButton(
+                stringResource(if (state.puzzleSolved) R.string.puzzle_done else R.string.daily_puzzle), { send(MenuIntent.SolvePuzzle) },
+                Modifier.fillMaxWidth().enter(1), if (state.puzzleSolved) Tone.Cream else Tone.Blue,
+                icon = if (state.puzzleSolved) Icons.Rounded.CheckCircle else Icons.Rounded.Extension,
+            )
             // The rest is needed less often: icons only, which screen readers name
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally)) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {
                 RoundButton(Icons.Rounded.Settings, stringResource(R.string.settings), { send(MenuIntent.Open(MenuPanel.Settings)) }, Modifier.enter(2), Tone.Blue, 64.dp)
                 RoundButton(Icons.Rounded.BarChart, stringResource(R.string.stats), { send(MenuIntent.Open(MenuPanel.Stats)) }, Modifier.enter(3), Tone.Yellow, 64.dp)
+                RoundButton(Icons.Rounded.EmojiEvents, stringResource(R.string.achievements), { send(MenuIntent.Open(MenuPanel.Achievements)) }, Modifier.enter(3), Tone.Red, 64.dp)
                 RoundButton(Icons.Rounded.QuestionMark, stringResource(R.string.how_to_play), { send(MenuIntent.Learn) }, Modifier.enter(4), Tone.Cream, 64.dp)
             }
         }

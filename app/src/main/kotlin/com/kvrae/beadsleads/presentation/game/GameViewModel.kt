@@ -16,6 +16,7 @@ import com.kvrae.beadsleads.domain.repository.StatsRepository
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
 import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
+import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.feedback.Cue
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
@@ -32,6 +33,7 @@ class GameViewModel(
     private val cpu: CpuPlayer,
     private val recordResult: RecordResult,
     private val reviewGame: ReviewGame,
+    private val unlock: UnlockAchievements,
 ) : MviViewModel<GameState, GameIntent, GameEffect>(GameState()) {
     /** Milliseconds left for this move, null without a timer. Apart from [state], as it changes ten times a second. */
     private val _clock = MutableStateFlow<Int?>(null)
@@ -49,7 +51,7 @@ class GameViewModel(
     override fun send(intent: GameIntent) {
         when (intent) {
             is GameIntent.Start -> {
-                reduce { copy(series = Series(), hintReadyAt = 0, undoReadyAt = 0) }
+                reduce { copy(series = Series(target = intent.firstTo), hintReadyAt = 0, undoReadyAt = 0) }
                 begin(Match(intent.mode, intent.level, first = firstPlayer(intent.mode, last = null)))
             }
             is GameIntent.Continue -> {
@@ -58,9 +60,11 @@ class GameViewModel(
             }
             // The buttons still take taps while the screen changes: one must not start a game behind the menu
             GameIntent.Restart -> if (now.active) {
-                reduce { copy(hintReadyAt = 0, undoReadyAt = 0) }
-                val last = now.match
-                begin(Match(last.mode, last.level, first = firstPlayer(last.mode, last.first)))
+                val match = nextMatch()
+                // Not just the game: one about to be lost would never count
+                val newMatch = now.series.target > 0 && (now.series.winner != null || !now.match.isOver)
+                reduce { copy(hintReadyAt = 0, undoReadyAt = 0, series = if (newMatch) Series(target = series.target) else series) }
+                begin(match)
             }
             is GameIntent.Play -> if (now.canPlay && now.match.canPlay(intent.move)) commit(intent.move)
             GameIntent.Undo -> undo()
@@ -90,8 +94,10 @@ class GameViewModel(
         else -> Player.One
     }
 
+    private fun nextMatch() = now.match.let { Match(it.mode, it.level, first = firstPlayer(it.mode, it.first)) }
+
     private fun begin(match: Match) {
-        reduce { copy(match = match, active = true, paused = false, resultShown = false, hint = null, timeUp = false, review = null) }
+        reduce { copy(match = match, active = true, paused = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList()) }
         save()
         resetClock()
         proceed()
@@ -142,10 +148,10 @@ class GameViewModel(
         }
     }
 
-    /** Keeps the game to continue later, until it is over */
+    /** Keeps the game to continue later, until it is over. Between two games of a match, that is the next one. */
     private fun save() {
-        val game = SavedGame(now.match, now.series, now.hintReadyAt, now.undoReadyAt).takeUnless { it.match.isOver || it.match.moves == 0 }
-        viewModelScope.launch { games.save(game) }
+        val game = if (now.match.isOver) SavedGame(nextMatch(), now.series) else SavedGame(now.match, now.series, now.hintReadyAt, now.undoReadyAt)
+        viewModelScope.launch { games.save(game.takeIf { it.isWorthKeeping }) }
     }
 
     private fun commit(move: Move, timeUp: Boolean = false) {
@@ -154,7 +160,14 @@ class GameViewModel(
         if (timeUp) emit(GameEffect.Feedback(Cue.TimeUp))
         emit(GameEffect.Feedback(Cue.Drop))
         save()
-        if (match.isOver) viewModelScope.launch { recordResult(match) }
+        if (match.isOver) {
+            val series = now.series
+            viewModelScope.launch {
+                recordResult(match, series)
+                val new = unlock()
+                reduce { if (this.match == match) copy(unlocked = new) else this }
+            }
+        }
         resetClock()
         proceed()
     }
