@@ -57,3 +57,16 @@ icon are vectors. The sounds are short synthesized tones.
 
 Fonts, under the SIL Open Font License: [Fredoka](licenses/Fredoka-OFL.txt), and
 [Baloo Bhaijaan 2](licenses/BalooBhaijaan2-OFL.txt) for Arabic, cut down to the characters the game uses.
+
+## License
+
+Copyright 2022-2026 Karam Mannai (KvRae), KVR Lab.
+
+The code and artwork are under the [Apache License 2.0](LICENSE), except for what is listed below. You can use and change them, also
+in your own apps, as long as you give credit: keep the copyright notices, include the license and the [NOTICE](NOTICE) file with
+what you share, and say which files you changed. A line such as "Based on BeadsLeads by KVR Lab" in your app is welcome too.
+
+Not under this license:
+
+- The names BeadsLeads and KVR Lab, their logos, the app icon, and the pictures and videos in `store/`. Please use your own for your version.
+- The fonts, which have their own license (see above).
