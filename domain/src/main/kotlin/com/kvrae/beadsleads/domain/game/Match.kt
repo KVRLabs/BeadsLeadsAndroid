@@ -26,6 +26,8 @@ data class Match(
     val history: List<Move> = emptyList(),
     /** How often each position has come up, by [Beads.key] */
     val seen: Map<Int, Int> = emptyMap(),
+    /** The first bead can't go in the center, from where the first player could always win */
+    val fairStart: Boolean = false,
 ) {
     val moves get() = history.size
     val last get() = history.lastOrNull()
@@ -38,10 +40,13 @@ data class Match(
 
     fun mayPlay(player: Player) = !isOver && (turn == null || turn == player)
 
-    fun canPlay(move: Move) = mayPlay(ownerOf(move.bead)) && beads.canMove(move)
+    /** Whether [point] is closed to the first bead */
+    fun isClosed(point: Int) = fairStart && moves == 0 && point == Beads.CENTER
+
+    fun canPlay(move: Move) = mayPlay(ownerOf(move.bead)) && !isClosed(move.to) && beads.canMove(move)
 
     /** Any legal move, by a random player if nobody has started yet. Only while the game goes on. */
-    fun randomMove(random: Random = Random) = beads.movesOf(turn ?: Player.entries.random(random)).random(random)
+    fun randomMove(random: Random = Random) = beads.movesOf(turn ?: Player.entries.random(random)).filterNot { isClosed(it.to) }.random(random)
 
     fun play(move: Move): Match {
         require(canPlay(move)) { "Illegal move $move in $this" }
@@ -70,15 +75,15 @@ data class Match(
      */
     fun undo(): Match? {
         val count = if (mode == Mode.VsCpu && turn == Player.One) 2 else 1
-        return if (isOver || moves < count) null else replay(mode, level, history.dropLast(count), first)
+        return if (isOver || moves < count) null else replay(mode, level, history.dropLast(count), first, fairStart)
     }
 
     companion object {
         /** The match after [moves], from an empty board. Fails on an illegal move. */
-        fun replay(mode: Mode, level: Level, moves: List<Move>, first: Player? = firstIn(mode, moves)) =
-            moves.fold(Match(mode, level, first = first), Match::play)
+        fun replay(mode: Mode, level: Level, moves: List<Move>, first: Player? = firstIn(mode, moves), fairStart: Boolean = false) =
+            moves.fold(Match(mode, level, first = first, fairStart = fairStart), Match::play)
 
-        private fun firstIn(mode: Mode, moves: List<Move>) = when (mode) {
+        fun firstIn(mode: Mode, moves: List<Move>) = when (mode) {
             Mode.VsCpu -> moves.firstOrNull()?.let { ownerOf(it.bead) } ?: Player.One
             Mode.VsPlayer -> null
         }

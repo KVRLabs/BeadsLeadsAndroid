@@ -15,6 +15,7 @@ import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.FakeAchievements
 import com.kvrae.beadsleads.presentation.FakeGames
@@ -43,7 +44,7 @@ class MenuViewModelTest {
     private val puzzles = FakePuzzles(PuzzleProgress(lastDay = 100))
     private val achievements = FakeAchievements()
     private var day = 100L
-    private val vm by lazy { MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements)) { day } }
+    private val vm by lazy { MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(main.dispatcher)) { day } }
 
     @Test
     fun `back goes from the levels to the modes to the menu`() {

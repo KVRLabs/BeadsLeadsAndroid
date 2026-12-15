@@ -54,6 +54,7 @@ data class Beads(val spots: List<Int> = List(6) { TRAY }) {
 
     companion object {
         const val TRAY = -1
+        const val CENTER = 4
         val POINTS = 0..8
         val LINES = listOf(
             listOf(0, 1, 2), listOf(3, 4, 5), listOf(6, 7, 8),

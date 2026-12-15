@@ -198,4 +198,29 @@
         <item quantity="many">اربح في %1$d نقلة</item>
         <item quantity="other">اربح في %1$d نقلة</item>
     </plurals>
+
+    <string name="puzzles">الألغاز</string>
+    <string name="puzzle_number">اللغز %1$d</string>
+    <string name="collection_count">المحلولة: %1$d من %2$d · النجوم: %3$d</string>
+    <string name="perfect">محلول بنجمة</string>
+    <string name="solved">محلول</string>
+    <string name="not_solved">لم يُحل بعد</string>
+    <string name="next_puzzle">اللغز التالي</string>
+    <string name="all_puzzles">كل الألغاز</string>
+    <string name="fair_start">بداية عادلة</string>
+    <string name="fair_start_note">لا توضع الخرزة الأولى في المركز. واللعب المثالي ينتهي بالتعادل، حتى في المستوى الصعب.</string>
+    <string name="fair_start_hint">ابدأ من أي نقطة عدا المركز</string>
+    <string name="fair_start_notice">بداية عادلة: ليس في المركز</string>
+    <string name="marks">علامات على الخرز</string>
+    <string name="marks_note">دائرة وعلامة ×، للتمييز بينها دون الألوان.</string>
+    <string name="share">مشاركة صورة</string>
+    <string name="share_win">هزمت الحاسوب: %1$s!</string>
+    <plurals name="share_puzzle">
+        <item quantity="zero">هل تفوز في %1$d نقلة؟</item>
+        <item quantity="one">هل تفوز بنقلة واحدة؟</item>
+        <item quantity="two">هل تفوز في نقلتين؟</item>
+        <item quantity="few">هل تفوز في %1$d نقلات؟</item>
+        <item quantity="many">هل تفوز في %1$d نقلة؟</item>
+        <item quantity="other">هل تفوز في %1$d نقلة؟</item>
+    </plurals>
 </resources>

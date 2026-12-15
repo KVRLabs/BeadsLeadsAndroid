@@ -12,7 +12,10 @@ This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](h
 - Play the CPU on three levels, or a friend on the same phone.
 - Single games, or a match to 3 or 5 wins. Two players can enter their names.
 - A daily puzzle: win in 2 to 5 moves against the best defense, and keep your days in a row going. The puzzles are found on the phone, in the solved game.
+- All 71 puzzles in a list by difficulty, with a star for each one solved without a mistake.
 - Nine achievements, each unlocking a bead palette, a board or a background.
+- Optional: a fair start, with the center closed to the first bead, which makes perfect play a draw. Marks on the beads, to tell them apart without colors.
+- Share a win or a puzzle as a picture, with the phone's share menu.
 - A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, eight bead palettes, six boards and six backgrounds.
 - Leave a game and continue it later, even after closing the app.
 - Review a finished game move by move, with the mistakes marked and the better move shown.

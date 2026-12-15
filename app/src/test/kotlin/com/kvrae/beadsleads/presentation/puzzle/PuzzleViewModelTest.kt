@@ -1,11 +1,13 @@
 package com.kvrae.beadsleads.presentation.puzzle
 
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Puzzles
 import com.kvrae.beadsleads.domain.game.isFastest
 import com.kvrae.beadsleads.domain.model.Achievement
+import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
-import com.kvrae.beadsleads.domain.usecase.DailyPuzzle
+import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.FakeAchievements
 import com.kvrae.beadsleads.presentation.FakePuzzles
@@ -34,8 +36,8 @@ class PuzzleViewModelTest {
 
     private fun test(body: TestScope.(PuzzleViewModel) -> Unit) = runTest(main.dispatcher) {
         val unlock = UnlockAchievements(FakeStats(), puzzles, FakeAchievements())
-        val vm = PuzzleViewModel(FakeSettings(), puzzles, DailyPuzzle(main.dispatcher), CpuPlayer(main.dispatcher), unlock) { DAY }
-        vm.send(PuzzleIntent.Start)
+        val vm = PuzzleViewModel(FakeSettings(), puzzles, FindPuzzle(main.dispatcher), CpuPlayer(main.dispatcher), unlock) { DAY }
+        vm.send(PuzzleIntent.Start())
         runCurrent()
         body(vm)
     }
@@ -56,11 +58,24 @@ class PuzzleViewModelTest {
         assertEquals(listOf(Achievement.FirstPuzzle), vm.state.value.unlocked)
         val once = PuzzleProgress(1, 1, DAY, 1, 1)
         assertEquals(once, puzzles.progress.value)
-        vm.send(PuzzleIntent.Start)
+        vm.send(PuzzleIntent.Start())
         runCurrent()
         assertFalse(vm.state.value.solved)
         solve(vm)
         assertEquals(once, puzzles.progress.value)
+    }
+
+    @Test
+    fun `a puzzle of the collection earns its star, not a day`() = test { vm ->
+        vm.send(PuzzleIntent.Start(2))
+        runCurrent()
+        assertTrue(vm.state.value.hasNext)
+        solve(vm)
+        assertEquals(PuzzleCollection(setOf(2), setOf(2)), puzzles.collection.value)
+        assertEquals(PuzzleProgress(), puzzles.progress.value)
+        vm.send(PuzzleIntent.Start(Puzzles.count - 1))
+        runCurrent()
+        assertFalse(vm.state.value.hasNext)
     }
 
     @Test

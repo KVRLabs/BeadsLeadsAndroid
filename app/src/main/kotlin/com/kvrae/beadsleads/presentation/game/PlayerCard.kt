@@ -131,7 +131,7 @@ private fun TurnCounter(player: Player, left: Int?, limit: Int, size: Dp) {
                 drawArc(Candy.Ink, 0f, 360f, false, edge, oval, style = Stroke(ink))
                 drawArc(color, -90f, 360f * (left.toFloat() / limit).coerceIn(0f, 1f), false, edge, oval, style = Stroke(ring))
             }
-            BeadDot(player, size * 0.72f)
+            BeadDot(player, size * 0.72f, marked = false)
             val label = stringResource(R.string.seconds_left, seconds)
             InkText("$seconds", 19.sp, Modifier.clearAndSetSemantics { contentDescription = label })
         }

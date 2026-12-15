@@ -1,6 +1,7 @@
 package com.kvrae.beadsleads.presentation
 
 import com.kvrae.beadsleads.domain.model.Achievement
+import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Settings
@@ -40,6 +41,11 @@ class FakeGames(game: SavedGame? = null) : GameRepository {
 class FakePuzzles(progress: PuzzleProgress = PuzzleProgress()) : PuzzleRepository {
     override val progress = MutableStateFlow(progress)
     override suspend fun update(change: (PuzzleProgress) -> PuzzleProgress) = progress.update(change)
+
+    override val collection = MutableStateFlow(PuzzleCollection())
+    override suspend fun solve(number: Int, perfect: Boolean) = collection.update {
+        PuzzleCollection(it.solved + number, if (perfect) it.perfect + number else it.perfect)
+    }
 }
 
 class FakeAchievements : AchievementRepository {

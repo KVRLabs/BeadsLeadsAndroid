@@ -195,4 +195,26 @@
         <item quantity="many">Gagne en %1$d coups</item>
         <item quantity="other">Gagne en %1$d coups</item>
     </plurals>
+
+    <string name="puzzles">PUZZLES</string>
+    <string name="puzzle_number">Puzzle %1$d</string>
+    <string name="collection_count">Résolus : %1$d sur %2$d · Étoiles : %3$d</string>
+    <string name="perfect">Résolu avec une étoile</string>
+    <string name="solved">Résolu</string>
+    <string name="not_solved">Pas encore résolu</string>
+    <string name="next_puzzle">PUZZLE SUIVANT</string>
+    <string name="all_puzzles">TOUS LES PUZZLES</string>
+    <string name="fair_start">DÉPART ÉQUITABLE</string>
+    <string name="fair_start_note">La première perle ne va pas au centre. Sans erreur, c\'est match nul, même en Difficile.</string>
+    <string name="fair_start_hint">Commence où tu veux, sauf au centre</string>
+    <string name="fair_start_notice">Départ équitable : pas au centre</string>
+    <string name="marks">SIGNES SUR LES PERLES</string>
+    <string name="marks_note">Un rond et une croix, pour les distinguer sans les couleurs.</string>
+    <string name="share">Partager une image</string>
+    <string name="share_win">J\'ai battu le CPU : %1$s !</string>
+    <plurals name="share_puzzle">
+        <item quantity="one">Peux-tu gagner en %1$d coup ?</item>
+        <item quantity="many">Peux-tu gagner en %1$d coups ?</item>
+        <item quantity="other">Peux-tu gagner en %1$d coups ?</item>
+    </plurals>
 </resources>

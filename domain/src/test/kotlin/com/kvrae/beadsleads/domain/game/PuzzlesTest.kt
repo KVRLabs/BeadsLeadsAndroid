@@ -28,11 +28,24 @@ class PuzzlesTest {
         assertTrue("day $day", start.beads.movesOf(Player.One).size > right.size)
     }
 
+    /** Players' stars are kept by these places */
+    @Test
+    fun `the collection has every puzzle once, the shortest first, in an order that stays`() {
+        val collection = Puzzles.collection
+        assertEquals(Puzzles.count, collection.toSet().size)
+        assertEquals(collection.map { it.moves }.sorted(), collection.map { it.moves })
+        assertEquals(ORDER, collection.map { it.beads.spots }.hashCode())
+    }
+
     @Test
     fun `all puzzles come up before one returns, turned`() {
         assertEquals(71, Puzzles.count)
         val (first, second) = days.map(Puzzles::of).chunked(Puzzles.count)
         assertEquals(Puzzles.count, first.toSet().size)
         first.zip(second).forEach { (a, b) -> assertNotEquals(a, b) }
+    }
+
+    private companion object {
+        const val ORDER = 2098510347
     }
 }
