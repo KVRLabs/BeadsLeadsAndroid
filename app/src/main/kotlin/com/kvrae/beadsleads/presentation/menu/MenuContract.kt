@@ -4,13 +4,15 @@ import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
+import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 
 enum class MenuPanel { Main, Modes, Level, Settings, Stats }
-enum class SettingsTab { General, Sound, Look }
+enum class SettingsTab { General, Game, Look }
 
 /** Where Back goes from each panel */
 val MenuPanel.parent get() = if (this == MenuPanel.Level) MenuPanel.Modes else MenuPanel.Main
@@ -37,6 +39,13 @@ sealed interface MenuIntent {
     data class SetTimer(val seconds: Int) : MenuIntent
     data class SetBeadColors(val colors: BeadColors) : MenuIntent
     data class SetBackground(val background: Background) : MenuIntent
+    data class SetBoard(val board: BoardStyle) : MenuIntent
+    data class SetStarter(val starter: Starter) : MenuIntent
+    data class SetHints(val every: Int) : MenuIntent
+    data class SetUndo(val on: Boolean) : MenuIntent
+
+    /** Everything but the language */
+    data object ResetSettings : MenuIntent
     data object ResetStats : MenuIntent
 }
 

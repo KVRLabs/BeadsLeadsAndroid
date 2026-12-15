@@ -6,6 +6,7 @@ import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
 import com.kvrae.beadsleads.domain.usecase.RecordResult
@@ -74,7 +75,7 @@ class GameViewModelTest {
         advanceTimeBy(200)
         assertEquals(1, vm.state.value.match.moves)
         assertTrue(vm.state.value.timeUp)
-        assertEquals(List(3) { GameEffect.Feedback(Cue.Tick) } + GameEffect.Feedback(Cue.Drop), effects)
+        assertEquals("each second is heard once", 5 + 2, effects.size)
     }
 
     @Test
@@ -159,6 +160,7 @@ class GameViewModelTest {
         advanceTimeBy(5_000)
         assertEquals(0, vm.state.value.match.moves)
         assertNull("nothing to continue", games.saved.value)
+        vm.send(GameIntent.Restart)
         vm.play(0, 0)
         advanceTimeBy(1_500)
         assertEquals(2, vm.state.value.match.moves)
@@ -242,10 +244,8 @@ class GameViewModelTest {
         vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
         playBest(vm)
         assertNotNull(askHint(vm))
-        repeat(4) {
-            playBest(vm)
-            vm.send(GameIntent.Undo)
-        }
+        playBest(vm)
+        vm.send(GameIntent.Undo)
         assertEquals(3, vm.state.value.hintWait)
         assertNull(askHint(vm))
         vm.send(GameIntent.Leave)
@@ -255,5 +255,67 @@ class GameViewModelTest {
         assertEquals("a new game has its hint", 0, vm.state.value.hintWait)
         vm.send(GameIntent.Continue(saved))
         assertEquals(3, vm.state.value.hintWait)
+    }
+
+    @Test
+    fun `the cpu can start, and undo keeps its opening`() = test(Settings(timer = 0, starter = Starter.Cpu)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        advanceTimeBy(1_500)
+        assertEquals(1, vm.state.value.match.moves)
+        assertEquals(Player.One, vm.state.value.match.turn)
+        assertFalse("there is no move of ours yet", vm.state.value.canUndo)
+        playBest(vm)
+        vm.send(GameIntent.Undo)
+        assertEquals(1, vm.state.value.match.moves)
+        vm.send(GameIntent.Restart)
+        assertTrue(vm.state.value.match.isCpuTurn)
+    }
+
+    @Test
+    fun `taking turns, each new game changes who starts`() = test(Settings(timer = 0, starter = Starter.Turns)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu))
+        assertEquals(Player.One, vm.state.value.match.turn)
+        vm.send(GameIntent.Restart)
+        assertEquals(Player.Two, vm.state.value.match.turn)
+        vm.send(GameIntent.Restart)
+        assertEquals(Player.One, vm.state.value.match.turn)
+    }
+
+    @Test
+    fun `hints and undo can be turned off`() = test(Settings(timer = 0, hintEvery = 0, undo = false)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu))
+        assertNull(askHint(vm))
+        playBest(vm)
+        vm.send(GameIntent.Undo)
+        assertEquals(2, vm.state.value.match.moves)
+    }
+
+    @Test
+    fun `undo waits three turns, also after leaving and continuing`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        playBest(vm)
+        playBest(vm)
+        vm.send(GameIntent.Undo)
+        assertEquals(2, vm.state.value.match.moves)
+        assertEquals(3, vm.state.value.undoWait)
+        playBest(vm)
+        vm.send(GameIntent.Undo)
+        assertEquals("a second one is ignored", 4, vm.state.value.match.moves)
+        assertEquals(2, vm.state.value.undoWait)
+        vm.send(GameIntent.Leave)
+        runCurrent()
+        val saved = games.saved.value!!
+        vm.send(GameIntent.Start(Mode.VsCpu))
+        assertEquals("a new game starts without a wait", 0, vm.state.value.undoWait)
+        vm.send(GameIntent.Continue(saved))
+        assertEquals(2, vm.state.value.undoWait)
+    }
+
+    @Test
+    fun `the counter is heard in its last five seconds and at zero`() = test(Settings(timer = 10)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        advanceTimeBy(10_050)
+        val cues = effects.filterIsInstance<GameEffect.Feedback>().map { it.cue }
+        assertEquals(listOf(Cue.Tick, Cue.Tick, Cue.TickLast, Cue.TickLast, Cue.TickLast, Cue.TimeUp, Cue.Drop), cues)
     }
 }

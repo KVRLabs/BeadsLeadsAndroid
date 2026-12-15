@@ -7,12 +7,12 @@ import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.model.Verdict
+import kotlin.random.Random
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import kotlin.random.Random
 
 class ReviewGameTest {
     private val review = ReviewGame()
@@ -41,6 +41,14 @@ class ReviewGameTest {
         val first = review(Match(Mode.VsCpu).play(Move(0, 1))).moves.single()
         assertTrue(first.verdict != Verdict.Good)
         assertEquals(4, first.better!!.to)
+    }
+
+    @Test
+    fun `a game the cpu started can be reviewed and replayed`() = runTest {
+        var m = Match(Mode.VsCpu, Level.Hard, first = Player.Two)
+        while (!m.isOver) m = m.play(Cpu.best(m, m.turn!!, Random(2)))
+        assertEquals(m, review(m).moves.last().after)
+        assertEquals(m, Match.replay(m.mode, m.level, m.history))
     }
 
     @Test

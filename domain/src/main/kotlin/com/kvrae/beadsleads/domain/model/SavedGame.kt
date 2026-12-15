@@ -8,4 +8,6 @@ data class SavedGame(
     val series: Series,
     /** The number of moves from which a hint is available again: kept, so leaving the game doesn't bring one back */
     val hintReadyAt: Int = 0,
+    /** The same for taking a move back */
+    val undoReadyAt: Int = 0,
 )

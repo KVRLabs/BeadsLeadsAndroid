@@ -3,10 +3,13 @@ package com.kvrae.beadsleads.presentation.game
 import androidx.lifecycle.viewModelScope
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
+import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
+import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.game.Result
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
+import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
@@ -46,17 +49,18 @@ class GameViewModel(
     override fun send(intent: GameIntent) {
         when (intent) {
             is GameIntent.Start -> {
-                reduce { copy(series = Series(), hintReadyAt = 0) }
-                begin(Match(intent.mode, intent.level))
+                reduce { copy(series = Series(), hintReadyAt = 0, undoReadyAt = 0) }
+                begin(Match(intent.mode, intent.level, first = firstPlayer(intent.mode, last = null)))
             }
             is GameIntent.Continue -> {
-                reduce { copy(series = intent.game.series, hintReadyAt = intent.game.hintReadyAt) }
+                reduce { copy(series = intent.game.series, hintReadyAt = intent.game.hintReadyAt, undoReadyAt = intent.game.undoReadyAt) }
                 begin(intent.game.match)
             }
             // The buttons still take taps while the screen changes: one must not start a game behind the menu
             GameIntent.Restart -> if (now.active) {
-                reduce { copy(hintReadyAt = 0) }
-                begin(Match(now.match.mode, now.match.level))
+                reduce { copy(hintReadyAt = 0, undoReadyAt = 0) }
+                val last = now.match
+                begin(Match(last.mode, last.level, first = firstPlayer(last.mode, last.first)))
             }
             is GameIntent.Play -> if (now.canPlay && now.match.canPlay(intent.move)) commit(intent.move)
             GameIntent.Undo -> undo()
@@ -76,6 +80,14 @@ class GameViewModel(
             }
             GameIntent.Leave -> leave()
         }
+    }
+
+    /** As set in Settings. Taking turns, the player starts the first game, then whoever didn't start the [last] one. */
+    private fun firstPlayer(mode: Mode, last: Player?): Player? = when {
+        mode == Mode.VsPlayer -> null
+        now.settings.starter == Starter.Cpu -> Player.Two
+        now.settings.starter == Starter.Turns -> last?.other ?: Player.One
+        else -> Player.One
     }
 
     private fun begin(match: Match) {
@@ -101,8 +113,9 @@ class GameViewModel(
     private fun showHint() {
         val match = now.match
         val turn = match.turn ?: return
-        if (!now.canPlay || now.hintWait > 0) return
-        reduce { copy(hintReadyAt = match.moves + 2 * HINT_EVERY) }
+        val every = now.settings.hintEvery
+        if (!now.canPlay || every == 0 || now.hintWait > 0) return
+        reduce { copy(hintReadyAt = match.moves + 2 * every) }
         save()
         viewModelScope.launch {
             val best = cpu.hint(match, turn)
@@ -110,10 +123,11 @@ class GameViewModel(
         }
     }
 
+    /** Once in a few turns: it gives the full time again, so without a wait nobody would ever run out */
     private fun undo() {
         if (!now.canUndo) return
         val match = now.match.undo() ?: return
-        reduce { copy(match = match, hint = null, timeUp = false) }
+        reduce { copy(match = match, hint = null, timeUp = false, undoReadyAt = match.moves + 2 * UNDO_EVERY) }
         save()
         resetClock()
         proceed()
@@ -130,13 +144,14 @@ class GameViewModel(
 
     /** Keeps the game to continue later, until it is over */
     private fun save() {
-        val game = SavedGame(now.match, now.series, now.hintReadyAt).takeUnless { it.match.isOver || it.match.moves == 0 }
+        val game = SavedGame(now.match, now.series, now.hintReadyAt, now.undoReadyAt).takeUnless { it.match.isOver || it.match.moves == 0 }
         viewModelScope.launch { games.save(game) }
     }
 
     private fun commit(move: Move, timeUp: Boolean = false) {
         val match = now.match.play(move)
         reduce { copy(match = match, hint = null, timeUp = timeUp, series = series.plus(match.winner)) }
+        if (timeUp) emit(GameEffect.Feedback(Cue.TimeUp))
         emit(GameEffect.Feedback(Cue.Drop))
         save()
         if (match.isOver) viewModelScope.launch { recordResult(match) }
@@ -184,15 +199,18 @@ class GameViewModel(
             if (left <= 0) return
             delay(TICK.toLong())
             _clock.value = left - TICK
-            if (left - TICK in listOf(1000, 2000, 3000)) emit(GameEffect.Feedback(Cue.Tick))
+            when (left - TICK) {
+                4000, 5000 -> emit(GameEffect.Feedback(Cue.Tick))
+                1000, 2000, 3000 -> emit(GameEffect.Feedback(Cue.TickLast))
+            }
         }
     }
 
     private companion object {
         const val TICK = 100
 
-        /** One hint in this many turns: a help when stuck, not a way to win */
-        const val HINT_EVERY = 3
+        /** The turns from one undo to the next */
+        const val UNDO_EVERY = 3
         val THINK = mapOf(Level.Easy to 450L, Level.Normal to 650L, Level.Hard to 850L)
     }
 }

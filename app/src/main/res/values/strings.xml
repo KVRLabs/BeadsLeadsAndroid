@@ -24,6 +24,24 @@
     <string name="hard_text">Knows every position. Only a perfect game beats it.</string>
 
     <string name="tab_general">GENERAL</string>
+    <string name="tab_game">GAME</string>
+    <string name="reset_settings">RESET SETTINGS</string>
+    <string name="starter">WHO STARTS</string>
+    <string name="starter_note">Against the CPU. Going first is an advantage.</string>
+    <string name="starter_you">YOU</string>
+    <string name="starter_cpu">CPU</string>
+    <string name="starter_turns">IN TURNS</string>
+    <string name="hints">A HINT EVERY</string>
+    <string name="hints_every">%1$d TURNS</string>
+    <string name="allow_undo">UNDO</string>
+    <string name="berry">BERRY</string>
+    <string name="royal">ROYAL</string>
+    <string name="board">BOARD</string>
+    <string name="honey">HONEY</string>
+    <string name="walnut">WOOD</string>
+    <string name="ice">ICE</string>
+    <string name="ocean">OCEAN</string>
+    <string name="night">NIGHT</string>
     <string name="tab_look">LOOK</string>
     <string name="language">LANGUAGE</string>
     <string name="language_auto">AUTO</string>
@@ -38,7 +56,6 @@
     <string name="move_timer">MOVE TIMER</string>
     <string name="off">OFF</string>
     <string name="seconds">%1$d S</string>
-    <string name="timer_note">Out of time? A random move is played for you.</string>
 
     <string name="against_cpu">Your games against the CPU</string>
     <string name="games_played">PLAYED</string>
@@ -72,12 +89,13 @@
     <string name="ready">YOU\'RE READY!</string>
     <string name="tip_timer">Watch the counter on your bead: at zero, a random move is played for you.</string>
     <string name="tip_draw">The same position three times is a draw.</string>
-    <string name="tip_help">Stuck? Take a move back, or use a hint against the CPU: you get one every 3 turns.</string>
+    <string name="tip_help">Stuck? Take a move back, or use a hint against the CPU. Each one needs a few turns before the next.</string>
     <string name="tip_tap">You can also tap a bead, then tap a point.</string>
     <string name="again">AGAIN</string>
 
     <string name="pause">Pause</string>
     <string name="undo">Take back the last move</string>
+    <string name="undo_wait">Next undo in %1$d of your turns</string>
     <string name="hint">Show the best move</string>
     <string name="hint_wait">Next hint in %1$d of your turns</string>
     <string name="pause_menu">PAUSED</string>

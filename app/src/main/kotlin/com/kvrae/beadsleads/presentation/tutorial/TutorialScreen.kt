@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -139,7 +140,7 @@ private fun Task(state: TutorialState) {
     val text = if (state.solved) state.lesson.praise else if (state.missed) state.lesson.missed else state.lesson.task
     Column(
         // A fixed least height, so the board stays put when the text changes
-        Modifier.fillMaxWidth().outlined(Candy.Cream, 22.dp, lift = 5.dp).height(112.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().outlined(Candy.Cream, 22.dp, lift = 5.dp).heightIn(min = 112.dp).padding(horizontal = 18.dp, vertical = 10.dp),
         Arrangement.Center,
         Alignment.CenterHorizontally,
     ) {

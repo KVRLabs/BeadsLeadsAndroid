@@ -95,7 +95,7 @@ internal fun PlayerCard(player: Player, state: GameState, clock: StateFlow<Int?>
             Row(Modifier.fillMaxSize(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                 TurnCounter(player, time, limit, if (stage.landscape) 40.dp else 48.dp)
                 Column(Modifier.weight(1f)) {
-                    Label(state.nameOf(player), 19.sp, maxLines = 1)
+                    Label(state.nameOf(player), 19.sp, fit = true)
                     Label(
                         status,
                         13.sp,
@@ -103,7 +103,7 @@ internal fun PlayerCard(player: Player, state: GameState, clock: StateFlow<Int?>
                         if (active) Candy.GreenDark else Candy.InkSoft,
                         LocalFonts.current.text,
                         FontWeight.Bold,
-                        maxLines = 1,
+                        fit = true,
                     )
                 }
                 Box(Modifier.size(36.dp).outlined(Candy.Yellow, 99.dp), Alignment.Center) { Label("${state.series[player]}", 18.sp) }

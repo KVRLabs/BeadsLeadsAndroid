@@ -23,6 +23,8 @@ data class GameState(
     val hint: Move? = null,
     /** The number of moves in the game from which a hint is available again */
     val hintReadyAt: Int = 0,
+    /** The same for taking a move back */
+    val undoReadyAt: Int = 0,
     /** The last move was played by the timer */
     val timeUp: Boolean = false,
     val settings: Settings = Settings(),
@@ -37,9 +39,14 @@ data class GameState(
      * The player's turns until the next hint, 0 when there is one. Counted from the moves on the board, so taking
      * moves back and playing them again doesn't bring it closer.
      */
-    val hintWait get() = ((hintReadyAt - match.moves + 1) / 2).coerceAtLeast(0)
+    val hintWait get() = turnsUntil(hintReadyAt)
 
-    val canUndo get() = active && !paused && match.undo() != null
+    /** The same for undo */
+    val undoWait get() = turnsUntil(undoReadyAt)
+
+    private fun turnsUntil(moves: Int) = ((moves - match.moves + 1) / 2).coerceAtLeast(0)
+
+    val canUndo get() = settings.undo && undoWait == 0 && active && !paused && match.undo() != null
 }
 
 /** A finished game, shown after its first [at] moves */

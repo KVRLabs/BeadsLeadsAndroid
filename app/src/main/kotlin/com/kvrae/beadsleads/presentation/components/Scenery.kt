@@ -13,10 +13,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.kvrae.beadsleads.domain.game.Beads
 import com.kvrae.beadsleads.domain.model.Background
+import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.presentation.theme.Candy
 import kotlin.math.PI
 import kotlin.math.sin
@@ -36,9 +38,19 @@ enum class Scene(
     Sunset(listOf(Color(0xFFFFF0C4), Color(0xFFFFD08A), Color(0xFFFFAD7A)), listOf(Color(0xFFFFB56B), Color(0xFFFF9763), Color(0xFFF57C5E)), Color.White, true),
     Sand(listOf(Color(0xFFFFF6E0), Color(0xFFFBE3B5)), listOf(Color(0xFFF8D79C), Color(0xFFF3C985), Color(0xFFECB96F)), Color(0xFFD9A35C), true),
     Garden(listOf(Color(0xFF63C384), Color(0xFF3B9C70)), listOf(Color(0xFF33906A), Color(0xFF287D5E), Color(0xFF1E6A52)), Color(0xFFB9F0B0), false),
+    Ocean(listOf(Color(0xFFE2F8FF), Color(0xFFA5E1F5)), listOf(Color(0xFF6CCBEA), Color(0xFF41AEDB), Color(0xFF2A8DC4)), Color.White, true),
+    Night(listOf(Color(0xFF3A3F86), Color(0xFF1B2154)), listOf(Color(0xFF2C3278), Color(0xFF232866), Color(0xFF1A1D50)), Color(0xFFFFE9A0), false),
 }
 
-val Background.scene get() = if (this == Background.Sand) Scene.Sand else Scene.Garden
+/** One colour to tell a scene by */
+val Scene.swatch get() = hills.first()
+
+val Background.scene get() = when (this) {
+    Background.Sand -> Scene.Sand
+    Background.Garden -> Scene.Garden
+    Background.Ocean -> Scene.Ocean
+    Background.Night -> Scene.Night
+}
 
 @Composable
 fun Scenery(scene: Scene, modifier: Modifier = Modifier) {
@@ -46,7 +58,7 @@ fun Scenery(scene: Scene, modifier: Modifier = Modifier) {
         modifier.drawWithCache {
             val sky = Brush.verticalGradient(scene.sky)
             val sun = Offset(size.width / 2, size.height * 0.26f)
-            val glow = Brush.radialGradient(listOf(Color.White.copy(alpha = 0.55f), Color.Transparent), sun, size.maxDimension * 0.5f)
+            val glow = Brush.radialGradient(listOf(Color.White.copy(alpha = if (scene == Scene.Night) 0.14f else 0.55f), Color.Transparent), sun, size.maxDimension * 0.5f)
             val hills = scene.hills.mapIndexed { i, color -> hill(size, 0.70f + i * 0.1f, 0.035f, 1.1f + i * 0.35f, 0.6f + i * 2.1f) to color }
             // The same places every time, so nothing jumps when the screen is drawn again
             val random = Random(7)
@@ -78,11 +90,13 @@ private fun DrawScope.rays(center: Offset, radius: Float) {
     repeat(12) { drawArc(brush, it * 30f, 13f, true, center - Offset(radius, radius), Size(radius * 2, radius * 2)) }
 }
 
-/** Sparkles at sunset, pebbles on the sand, sprigs of two leaves in the garden */
+/** Sparkles at sunset, bubbles in the ocean, stars at night, pebbles on the sand, sprigs of two leaves in the garden */
 private fun DrawScope.bit(scene: Scene, at: Offset, scale: Float, turn: Float) {
     val r = 4.dp.toPx() * scale
     when (scene) {
         Scene.Sunset -> drawCircle(scene.scatter.copy(alpha = 0.4f), r * 0.7f, at)
+        Scene.Ocean -> drawCircle(scene.scatter.copy(alpha = 0.6f), r, at, style = Stroke(1.5.dp.toPx()))
+        Scene.Night -> drawCircle(scene.scatter.copy(alpha = 0.75f), r * 0.45f, at)
         Scene.Sand -> drawOval(scene.scatter.copy(alpha = 0.35f), at, Size(r * 1.7f, r))
         Scene.Garden -> rotate(turn, at) {
             val leaf = Size(r * 2.6f, r * 1.2f)
@@ -97,23 +111,36 @@ private val GRID = floatArrayOf(0.14f, 0.5f, 0.86f)
 
 fun pointOnBoard(point: Int) = Offset(GRID[point % 3], GRID[point / 3])
 
-/** The honey-coloured board, with its lines carved in. The points are the game's to draw. */
+class BoardColors(val shine: Color, val shade: Color, val face: Color, val faceEnd: Color, val carvedLight: Color, val carved: Color)
+
+private val Honey = BoardColors(Color(0xFFFFE9B5), Color(0xFFD98532), Color(0xFFFFCF7D), Color(0xFFF9AE52), Color(0xFFFFE3AE), Color(0xFF8A5229))
+private val Walnut = BoardColors(Color(0xFFD9A77C), Color(0xFF7A4A2B), Color(0xFFB9825A), Color(0xFF9C6641), Color(0xFFD3A27A), Color(0xFF5E3720))
+private val Ice = BoardColors(Color(0xFFFFFFFF), Color(0xFF8DBFDD), Color(0xFFE6F6FF), Color(0xFFBFE3F7), Color(0xFFFFFFFF), Color(0xFF5E8FB3))
+
+val BoardStyle.colors get() = when (this) {
+    BoardStyle.Honey -> Honey
+    BoardStyle.Walnut -> Walnut
+    BoardStyle.Ice -> Ice
+}
+
+/** The board, with its lines carved in. The points are the game's to draw. */
 @Composable
-fun BoardArt(modifier: Modifier = Modifier) {
+fun BoardArt(style: BoardStyle, modifier: Modifier = Modifier) {
+    val colors = style.colors
     Canvas(modifier) {
         val side = size.minDimension
         val line = (side * 0.018f).coerceAtLeast(2.dp.toPx())
         fun slab(inset: Float, brush: Brush) = drawRoundRect(brush, Offset(inset, inset), Size(side - 2 * inset, side - 2 * inset), CornerRadius(side * 0.11f - inset))
         drawRoundRect(Candy.Ink, size = Size(side, side), cornerRadius = CornerRadius(side * 0.11f))
         // A light edge on top and a dark one below make it thick
-        slab(line, Brush.verticalGradient(listOf(Color(0xFFFFE9B5), Color(0xFFD98532))))
-        slab(line * 2, Brush.verticalGradient(listOf(Color(0xFFFFCF7D), Color(0xFFF9AE52))))
+        slab(line, Brush.verticalGradient(listOf(colors.shine, colors.shade)))
+        slab(line * 2, Brush.verticalGradient(listOf(colors.face, colors.faceEnd)))
 
         fun at(point: Int) = pointOnBoard(point) * side
         val carved = side * 0.026f
         val light = Offset(0f, side * 0.008f)
-        Beads.LINES.forEach { drawLine(Color(0xFFFFE3AE), at(it[0]) + light, at(it[2]) + light, carved, StrokeCap.Round) }
-        Beads.LINES.forEach { drawLine(Color(0xFF8A5229), at(it[0]), at(it[2]), carved, StrokeCap.Round) }
+        Beads.LINES.forEach { drawLine(colors.carvedLight, at(it[0]) + light, at(it[2]) + light, carved, StrokeCap.Round) }
+        Beads.LINES.forEach { drawLine(colors.carved, at(it[0]), at(it[2]), carved, StrokeCap.Round) }
     }
 }
 

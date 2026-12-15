@@ -14,7 +14,7 @@ import kotlinx.coroutines.withContext
 /** Judges every move of a game against the solved one */
 class ReviewGame(private val background: CoroutineDispatcher = Dispatchers.Default) {
     suspend operator fun invoke(match: Match): Review = withContext(background) {
-        val start = Match(match.mode, match.level)
+        val start = Match(match.mode, match.level, first = match.first)
         var before = start
         Review(start, match.history.map { move -> judge(before, move).also { before = it.after } })
     }

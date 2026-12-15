@@ -11,10 +11,12 @@ import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
+import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 import java.io.File
 import kotlinx.coroutines.flow.first
@@ -82,12 +84,23 @@ class DataStoreRepositoriesTest {
     }
 
     @Test
+    fun `every setting comes back`() = runTest {
+        val settings = DataStoreSettingsRepository(store)
+        val all = Settings(
+            sound = false, vibration = false, BeadColors.Royal, Background.Night, timer = 30,
+            BoardStyle.Ice, Starter.Turns, hintEvery = 5, undo = false, Language.French,
+        )
+        settings.update { all }
+        assertEquals(all, settings.settings.first())
+    }
+
+    @Test
     fun `an unfinished game comes back as it was`() = runTest {
         val games = DataStoreGameRepository(store)
         assertNull(games.saved.first())
         val match = Match.replay(Mode.VsCpu, Level.Hard, listOf(Move(0, 4), Move(3, 1), Move(2, 8)))
-        games.save(SavedGame(match, Series(2, 1), hintReadyAt = 6))
-        assertEquals(SavedGame(match, Series(2, 1), hintReadyAt = 6), games.saved.first())
+        games.save(SavedGame(match, Series(2, 1), hintReadyAt = 6, undoReadyAt = 9))
+        assertEquals(SavedGame(match, Series(2, 1), hintReadyAt = 6, undoReadyAt = 9), games.saved.first())
         games.save(null)
         assertNull(games.saved.first())
     }

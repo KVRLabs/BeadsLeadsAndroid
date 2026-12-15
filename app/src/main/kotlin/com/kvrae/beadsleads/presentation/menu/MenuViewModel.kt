@@ -35,6 +35,11 @@ class MenuViewModel(
             is MenuIntent.SetTimer -> change { it.copy(timer = intent.seconds) }
             is MenuIntent.SetBeadColors -> change { it.copy(beadColors = intent.colors) }
             is MenuIntent.SetBackground -> change { it.copy(background = intent.background) }
+            is MenuIntent.SetBoard -> change { it.copy(board = intent.board) }
+            is MenuIntent.SetStarter -> change { it.copy(starter = intent.starter) }
+            is MenuIntent.SetHints -> change { it.copy(hintEvery = intent.every) }
+            is MenuIntent.SetUndo -> change { it.copy(undo = intent.on) }
+            MenuIntent.ResetSettings -> change { Settings(language = it.language) }
             MenuIntent.ResetStats -> viewModelScope.launch { stats.update { Stats() } }
         }
     }

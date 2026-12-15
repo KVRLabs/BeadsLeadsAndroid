@@ -17,8 +17,10 @@ data class Match(
     /** CPU level; unused with two players */
     val level: Level = Level.Normal,
     val beads: Beads = Beads(),
-    /** Who moves; null before the first move with two players, when either may start, and once the game is over */
-    val turn: Player? = if (mode == Mode.VsCpu) Player.One else null,
+    /** Who makes the first move; null with two players, when either may */
+    val first: Player? = if (mode == Mode.VsCpu) Player.One else null,
+    /** Who moves; null before the first move when either may start, and once the game is over */
+    val turn: Player? = first,
     val result: Result? = null,
     /** Every move so far, the first one first */
     val history: List<Move> = emptyList(),
@@ -68,11 +70,17 @@ data class Match(
      */
     fun undo(): Match? {
         val count = if (mode == Mode.VsCpu && turn == Player.One) 2 else 1
-        return if (isOver || moves < count) null else replay(mode, level, history.dropLast(count))
+        return if (isOver || moves < count) null else replay(mode, level, history.dropLast(count), first)
     }
 
     companion object {
         /** The match after [moves], from an empty board. Fails on an illegal move. */
-        fun replay(mode: Mode, level: Level, moves: List<Move>) = moves.fold(Match(mode, level), Match::play)
+        fun replay(mode: Mode, level: Level, moves: List<Move>, first: Player? = firstIn(mode, moves)) =
+            moves.fold(Match(mode, level, first = first), Match::play)
+
+        private fun firstIn(mode: Mode, moves: List<Move>) = when (mode) {
+            Mode.VsCpu -> moves.firstOrNull()?.let { ownerOf(it.bead) } ?: Player.One
+            Mode.VsPlayer -> null
+        }
     }
 }

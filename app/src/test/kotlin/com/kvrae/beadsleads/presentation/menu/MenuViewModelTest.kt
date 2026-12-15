@@ -10,6 +10,7 @@ import com.kvrae.beadsleads.domain.model.Language
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.presentation.FakeGames
 import com.kvrae.beadsleads.presentation.FakeSettings
@@ -65,6 +66,16 @@ class MenuViewModelTest {
         assertEquals("a tab is not a step for Back", MenuPanel.Main, vm.state.value.panel)
         vm.send(MenuIntent.Open(MenuPanel.Settings))
         assertEquals(SettingsTab.Look, vm.state.value.tab)
+    }
+
+    @Test
+    fun `resetting the settings keeps the language`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.SetLanguage(Language.Arabic))
+        vm.send(MenuIntent.SetStarter(Starter.Cpu))
+        vm.send(MenuIntent.SetHints(5))
+        vm.send(MenuIntent.ResetSettings)
+        runCurrent()
+        assertEquals(Settings(language = Language.Arabic), settings.settings.value)
     }
 
     @Test

@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -57,24 +58,35 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
         Backdrop(state.settings.background.scene)
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             if (state.review != null) ReviewBar(state, state.review, send)
-            else Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
                 RoundButton(Icons.Rounded.Pause, stringResource(R.string.pause), { send(GameIntent.Pause) })
-                Row(
-                    Modifier.outlined(Candy.Cream, 99.dp, lift = 4.dp).padding(horizontal = 18.dp, vertical = 10.dp),
-                    Arrangement.spacedBy(8.dp),
-                    Alignment.CenterVertically,
-                ) {
-                    if (match.mode == Mode.VsCpu) {
-                        LevelDots(match.level)
-                        Label(stringResource(match.level.title), 18.sp)
-                    } else Label(stringResource(R.string.vs_player), 18.sp)
+                Box(Modifier.weight(1f), Alignment.Center) {
+                    Row(
+                        Modifier.outlined(Candy.Cream, 99.dp, lift = 4.dp).padding(horizontal = 14.dp, vertical = 10.dp),
+                        Arrangement.spacedBy(8.dp),
+                        Alignment.CenterVertically,
+                    ) {
+                        if (match.mode == Mode.VsCpu) {
+                            LevelDots(match.level)
+                            Label(stringResource(match.level.title), 18.sp, fit = true)
+                        } else Label(stringResource(R.string.vs_player), 18.sp, fit = true)
+                    }
                 }
-                RoundButton(
-                    Icons.AutoMirrored.Rounded.Undo, stringResource(R.string.undo), { send(GameIntent.Undo) },
-                    Modifier.graphicsLayer { alpha = if (state.canUndo) 1f else 0.5f },
-                )
-                if (match.mode == Mode.VsCpu) {
-                    HintButton(state.hintWait) { send(GameIntent.ShowHint) }
+                if (state.settings.undo) {
+                    val wait = state.undoWait
+                    WaitButton(
+                        Icons.AutoMirrored.Rounded.Undo,
+                        if (wait == 0) stringResource(R.string.undo) else stringResource(R.string.undo_wait, wait),
+                        wait, state.canUndo, Tone.Cream,
+                    ) { send(GameIntent.Undo) }
+                }
+                if (match.mode == Mode.VsCpu && state.settings.hintEvery > 0) {
+                    val wait = state.hintWait
+                    WaitButton(
+                        Icons.Rounded.Lightbulb,
+                        if (wait == 0) stringResource(R.string.hint) else stringResource(R.string.hint_wait, wait),
+                        wait, wait == 0, Tone.Yellow,
+                    ) { send(GameIntent.ShowHint) }
                 } else {
                     val on = state.settings.sound
                     RoundButton(
@@ -99,17 +111,11 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
     }
 }
 
-/** Faded while there is no hint, with the number of turns to wait */
+/** A help with a pause between uses: faded while it isn't [ready], with the number of turns to [wait] */
 @Composable
-private fun HintButton(wait: Int, onClick: () -> Unit) {
+private fun WaitButton(icon: ImageVector, label: String, wait: Int, ready: Boolean, tone: Tone, onClick: () -> Unit) {
     Box {
-        RoundButton(
-            Icons.Rounded.Lightbulb,
-            if (wait == 0) stringResource(R.string.hint) else stringResource(R.string.hint_wait, wait),
-            onClick,
-            Modifier.graphicsLayer { alpha = if (wait == 0) 1f else 0.5f },
-            Tone.Yellow,
-        )
+        RoundButton(icon, label, onClick, Modifier.graphicsLayer { alpha = if (ready) 1f else 0.5f }, tone)
         if (wait > 0) {
             Box(Modifier.align(Alignment.BottomEnd).size(26.dp).outlined(Candy.Cream, 99.dp, 3.dp).clearAndSetSemantics {}, Alignment.Center) {
                 Label("$wait", 14.sp)

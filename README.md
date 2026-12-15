@@ -10,7 +10,7 @@ This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](h
 - Place your three beads on the board, then slide them along the lines. Beads can't jump.
 - Three in a row, column or diagonal wins. The same position three times is a draw.
 - Play the CPU on three levels, or a friend on the same phone.
-- A countdown for each turn (10, 20 or 30 seconds, or off), undo, a hint every three turns against the CPU, stats and win streaks, two bead palettes and two backgrounds.
+- A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, four bead palettes, three boards and four backgrounds.
 - Leave a game and continue it later, even after closing the app.
 - Review a finished game move by move, with the mistakes marked and the better move shown.
 - Learn by playing: a four-step tutorial on the real board.

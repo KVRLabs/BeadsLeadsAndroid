@@ -35,12 +35,14 @@ import com.kvrae.beadsleads.presentation.theme.Tone
 internal fun ReviewBar(state: GameState, review: ReviewState, send: (GameIntent) -> Unit) {
     val move = review.move
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
             RoundButton(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.previous_move), { send(GameIntent.StepReview(-1)) })
             Label(
                 stringResource(R.string.move_of, review.at, review.review.moves.size),
                 18.sp,
-                Modifier.outlined(Candy.Cream, 99.dp, lift = 4.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+                Modifier.weight(1f, fill = false).outlined(Candy.Cream, 99.dp, lift = 4.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+                align = TextAlign.Center,
+                fit = true,
             )
             RoundButton(Icons.AutoMirrored.Rounded.ArrowForward, stringResource(R.string.next_move), { send(GameIntent.StepReview(1)) })
             RoundButton(Icons.Rounded.Close, stringResource(R.string.close_review), { send(GameIntent.CloseReview) }, tone = Tone.Red)

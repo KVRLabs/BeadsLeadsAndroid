@@ -14,10 +14,12 @@ import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
+import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
@@ -40,6 +42,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     private val vibration = booleanPreferencesKey("vibration")
     private val beadColors = intPreferencesKey("bead_colors")
     private val background = intPreferencesKey("background")
+    private val board = stringPreferencesKey("board")
+    private val starter = stringPreferencesKey("starter")
+    private val hintEvery = intPreferencesKey("hint_every")
+    private val undo = booleanPreferencesKey("undo")
     private val language = stringPreferencesKey("language")
     private val timer = intPreferencesKey("turn_timer")
 
@@ -59,6 +65,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             beadColors = BeadColors.entries.getOrNull(p[beadColors] ?: 0) ?: d.beadColors,
             background = Background.entries.getOrNull(p[background] ?: 0) ?: d.background,
             timer = p[timer] ?: p[oldTimer]?.takeIf { it > 0 } ?: d.timer,
+            board = BoardStyle.entries.find { it.name == p[board] } ?: d.board,
+            starter = Starter.entries.find { it.name == p[starter] } ?: d.starter,
+            hintEvery = p[hintEvery] ?: d.hintEvery,
+            undo = p[undo] ?: d.undo,
             language = Language.entries.find { it.name == p[language] } ?: d.language,
         )
     }
@@ -71,6 +81,10 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             p[beadColors] = next.beadColors.ordinal
             p[background] = next.background.ordinal
             p[timer] = next.timer
+            p[board] = next.board.name
+            p[starter] = next.starter.name
+            p[hintEvery] = next.hintEvery
+            p[undo] = next.undo
             p[language] = next.language.name
         }
     }
@@ -113,7 +127,7 @@ internal class DataStoreGameRepository(private val store: DataStore<Preferences>
     }
 
     private fun write(game: SavedGame) = with(game) {
-        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { "${it.bead}-${it.to}" }, hintReadyAt).joinToString("|")
+        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { "${it.bead}-${it.to}" }, hintReadyAt, undoReadyAt).joinToString("|")
     }
 
     /** Null for anything that isn't a legal unfinished game: there is just nothing to continue then */
@@ -122,6 +136,6 @@ internal class DataStoreGameRepository(private val store: DataStore<Preferences>
         val (mode, level, one, two, moves) = parts
         val history = moves.split(" ").map { move -> move.split("-").let { (bead, to) -> Move(bead.toInt(), to.toInt()) } }
         val match = Match.replay(Mode.entries.first { it.name == mode }, Level.entries.first { it.name == level }, history)
-        SavedGame(match, Series(one.toInt(), two.toInt()), parts.getOrNull(5)?.toInt() ?: 0).takeUnless { match.isOver }
+        SavedGame(match, Series(one.toInt(), two.toInt()), parts.getOrNull(5)?.toInt() ?: 0, parts.getOrNull(6)?.toInt() ?: 0).takeUnless { match.isOver }
     }.getOrNull()
 }

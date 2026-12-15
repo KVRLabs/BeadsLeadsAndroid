@@ -195,7 +195,7 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
                 CornerRadius(stage.board.width * 0.11f),
             )
         }
-        BoardArt(Modifier.offset { stage.board.topLeft.round() }.size(boardSize))
+        BoardArt(state.settings.board, Modifier.offset { stage.board.topLeft.round() }.size(boardSize))
 
         Points(stage, open, held?.target, state.hint)
         Beads.POINTS.forEach { point ->

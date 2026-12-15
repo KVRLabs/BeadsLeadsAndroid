@@ -44,6 +44,8 @@ val BeadColors.palette
     get() = when (this) {
         BeadColors.Classic -> BeadPalette(Color(0xFF2F6BFF), Color(0xFFFF4B4B))
         BeadColors.Lemon -> BeadPalette(Color(0xFF33C94A), Color(0xFFFFD21F))
+        BeadColors.Berry -> BeadPalette(Color(0xFFFF5FA2), Color(0xFF1FC7B6))
+        BeadColors.Royal -> BeadPalette(Color(0xFF8B5CF6), Color(0xFFFF9F2E))
     }
 
 val LocalBeads = staticCompositionLocalOf { BeadColors.Classic.palette }

@@ -12,7 +12,12 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import com.kvrae.beadsleads.domain.model.Settings
 
 /** Moments with a sound or a vibration */
-enum class Cue { Click, Drop, Fail, Tick, GameOver }
+enum class Cue {
+    Click, Drop, Fail, GameOver,
+
+    /** The counter nears its end, then reaches its last seconds, then zero */
+    Tick, TickLast, TimeUp,
+}
 
 /** Gives a cue, if sound or vibration is on. Every button uses it to click. */
 val LocalFeedback = staticCompositionLocalOf<(Cue) -> Unit> { {} }
@@ -26,14 +31,16 @@ fun rememberFeedback(settings: Settings): (Cue) -> Unit {
     val sfx = remember { Sfx(context) }
     DisposableEffect(Unit) { onDispose(sfx::release) }
     return remember {
-        { cue ->
+        feedback@{ cue ->
             if (current.sound) sfx.play(cue)
             if (current.vibration) {
                 haptics.performHapticFeedback(
                     when (cue) {
-                        Cue.Click, Cue.Tick -> HapticFeedbackType.ContextClick
+                        // The first ticks are only heard: a buzz is kept for the last seconds
+                        Cue.Tick -> return@feedback
+                        Cue.Click, Cue.TickLast -> HapticFeedbackType.ContextClick
                         Cue.Drop -> HapticFeedbackType.Confirm
-                        Cue.Fail -> HapticFeedbackType.Reject
+                        Cue.Fail, Cue.TimeUp -> HapticFeedbackType.Reject
                         Cue.GameOver -> HapticFeedbackType.LongPress
                     },
                 )

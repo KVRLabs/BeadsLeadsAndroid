@@ -31,7 +31,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,11 +68,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Player
@@ -86,6 +90,21 @@ val Outline = 4.dp
 
 // ---------- Text ----------
 
+/** Lines as tall as [height] says in every font: Arabic ones would be much taller on their own */
+private fun textStyle(size: TextUnit, height: Float, color: Color, font: FontFamily, weight: FontWeight?, align: TextAlign) = TextStyle(
+    color = color,
+    fontSize = size,
+    fontFamily = font,
+    fontWeight = weight,
+    textAlign = align,
+    lineHeight = size * height,
+    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None),
+)
+
+/** On one line, smaller when the words are too long for the place: they differ a lot between languages */
+private fun fitting(size: TextUnit) = TextAutoSize.StepBased(minFontSize = minOf(size.value, 9f).sp, maxFontSize = size, stepSize = 0.5.sp)
+
+/** [fit] keeps it on one line and shrinks it to the space there is */
 @Composable
 fun Label(
     text: String,
@@ -95,13 +114,14 @@ fun Label(
     font: FontFamily = LocalFonts.current.display,
     weight: FontWeight? = null,
     align: TextAlign = TextAlign.Start,
-    maxLines: Int = Int.MAX_VALUE,
+    fit: Boolean = false,
 ) = BasicText(
     text,
     modifier,
-    TextStyle(color = color, fontSize = size, fontFamily = font, fontWeight = weight, textAlign = align, lineHeight = size * 1.2f),
-    maxLines = maxLines,
+    textStyle(size, 1.2f, color, font, weight, align),
+    maxLines = if (fit) 1 else Int.MAX_VALUE,
     overflow = TextOverflow.Ellipsis,
+    autoSize = if (fit) fitting(size) else null,
 )
 
 @Composable
@@ -112,12 +132,15 @@ fun Note(text: String, modifier: Modifier = Modifier, align: TextAlign = TextAli
 @Composable
 fun InkText(text: String, size: TextUnit, modifier: Modifier = Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
-        val fill = TextStyle(color = Color.White, fontSize = size, fontFamily = LocalFonts.current.display, textAlign = TextAlign.Center, lineHeight = size * 1.15f, letterSpacing = if (LocalFonts.current.spaced) size * 0.03f else 0.sp)
+        val fill = textStyle(size, 1.2f, Color.White, LocalFonts.current.display, null, TextAlign.Center)
+            .copy(letterSpacing = if (LocalFonts.current.spaced) 0.03.em else 0.sp)
         val line = Stroke(with(LocalDensity.current) { Outline.toPx() * 1.1f }, join = StrokeJoin.Round)
+        // The three layers get the same size, as they have the same room
+        val fit = fitting(size)
         val outline = fill.copy(color = Candy.Ink, drawStyle = line)
-        BasicText(text, Modifier.offset(y = 2.5.dp).clearAndSetSemantics {}, outline)
-        BasicText(text, Modifier.clearAndSetSemantics {}, outline)
-        BasicText(text, style = fill)
+        BasicText(text, Modifier.offset(y = 2.5.dp).clearAndSetSemantics {}, outline, maxLines = 1, autoSize = fit)
+        BasicText(text, Modifier.clearAndSetSemantics {}, outline, maxLines = 1, autoSize = fit)
+        BasicText(text, style = fill, maxLines = 1, autoSize = fit)
     }
 }
 
@@ -233,7 +256,7 @@ fun CandyButton(
         ) {
             leading?.invoke()
             if (icon != null) InkIcon(icon, size.icon, light = tone != Tone.Cream)
-            if (tone == Tone.Cream) Label(text, size.text, align = TextAlign.Center) else InkText(text, size.text)
+            if (tone == Tone.Cream) Label(text, size.text, align = TextAlign.Center, fit = true) else InkText(text, size.text)
         }
     }
 }
@@ -250,6 +273,8 @@ fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier:
 fun CandyPanel(title: String, modifier: Modifier = Modifier, tone: Tone = Tone.Yellow, width: Dp = 330.dp, content: @Composable ColumnScope.() -> Unit) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, spring(0.6f, Spring.StiffnessMedium)) }
+    // The ribbon is as tall in every language, and grows with the phone's text size, as does the room under it
+    val line = with(LocalDensity.current) { 31.sp.toDp() }
     Box(
         modifier
             .widthIn(max = width)
@@ -263,14 +288,16 @@ fun CandyPanel(title: String, modifier: Modifier = Modifier, tone: Tone = Tone.Y
         contentAlignment = Alignment.TopCenter,
     ) {
         Column(
-            Modifier.padding(top = 26.dp).fillMaxWidth().candyCard().padding(start = 22.dp, end = 22.dp, top = 42.dp, bottom = 22.dp),
+            Modifier.padding(top = 26.dp).fillMaxWidth().candyCard().padding(start = 22.dp, end = 22.dp, top = line + 11.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             content = content,
         )
         Box(
             Modifier
+                .height(line + 20.dp)
                 .drawBehind { candySlab(tone.fill, tone.lip, 18.dp.toPx(), 5.dp.toPx()) }
-                .padding(horizontal = 22.dp, vertical = 10.dp)
+                .padding(horizontal = 22.dp)
+                .wrapContentHeight(unbounded = true)
                 .semantics { heading() },
         ) { InkText(title, 26.sp) }
     }
