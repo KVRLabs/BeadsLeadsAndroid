@@ -8,14 +8,15 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
-APPGALLERY = ""  # The game's AppGallery link, once it is published
+# Each store and the game's page there, once it is published: until then it is listed as coming soon
+STORES = {"Google Play": "", "HUAWEI AppGallery": ""}
 VERSION = "2.0.0"  # The GitHub release to download
 APK = f"https://github.com/KVRLabs/BeadsLeadsAndroid/releases/download/v{VERSION}/BeadsLeads-{VERSION}.apk"
 
 TEXT = {
-    "en": dict(name="English", dir="ltr", home="Home", privacy="Privacy policy", soon="Coming soon to AppGallery", get="Get it on AppGallery", apk="Download APK", about="Version {v} · 1.5 MB · Android 8.0 or newer", shots="Screenshots", video="Watch the video", by="Made by KVR Lab"),
-    "fr": dict(name="Français", dir="ltr", home="Accueil", privacy="Politique de confidentialité", soon="Bientôt sur AppGallery", get="Disponible sur AppGallery", apk="Télécharger l'APK", about="Version {v} · 1,5 Mo · Android 8.0 ou plus", shots="Captures d'écran", video="Voir la vidéo", by="Créé par KVR Lab"),
-    "ar": dict(name="العربية", dir="rtl", home="الرئيسية", privacy="سياسة الخصوصية", soon="قريبًا على AppGallery", get="حمّلها من AppGallery", apk="تنزيل ملف APK", about="الإصدار {v} · ‏1.5 ميغابايت · Android 8.0 أو أحدث", shots="صور من اللعبة", video="شاهد الفيديو", by="من KVR Lab"),
+    "en": dict(name="English", dir="ltr", home="Home", privacy="Privacy policy", soon="Available soon on", get="Get it on {store}", apk="Download APK", about="Version {v} · 1.5 MB · Android 8.0 or newer", shots="Screenshots", video="Watch the video", by="Made by KVR Lab"),
+    "fr": dict(name="Français", dir="ltr", home="Accueil", privacy="Politique de confidentialité", soon="Bientôt disponible sur", get="Disponible sur {store}", apk="Télécharger l'APK", about="Version {v} · 1,5 Mo · Android 8.0 ou plus", shots="Captures d'écran", video="Voir la vidéo", by="Créé par KVR Lab"),
+    "ar": dict(name="العربية", dir="rtl", home="الرئيسية", privacy="سياسة الخصوصية", soon="متوفرة قريبًا على", get="حمّلها من {store}", apk="تنزيل ملف APK", about="الإصدار {v} · ‏1.5 ميغابايت · Android 8.0 أو أحدث", shots="صور من اللعبة", video="شاهد الفيديو", by="من KVR Lab"),
 }
 
 
@@ -93,9 +94,12 @@ def main() -> None:
         for shot in shots:
             shutil.copy(shot, assets / lang / shot.name)
         pictures = "".join(f'<img src="{{up}}assets/{lang}/{s.name}" alt="" width="1080" height="1920" loading="lazy">' for s in shots)
-        store = f'<a class="button" href="{html.escape(APPGALLERY)}">{t["get"]}</a>' if APPGALLERY else f'<p class="soon">{t["soon"]}</p>'
+        stores = "".join(f'<a class="button" href="{html.escape(url)}">{t["get"].format(store=name)}</a>' for name, url in STORES.items() if url)
+        soon = "".join(f'<li dir="ltr">{name}</li>' for name, url in STORES.items() if not url)
+        if soon:
+            stores += f'<div class="soon"><p>{t["soon"]}</p><ul>{soon}</ul></div>'
         download = f'<a class="button" href="{APK}">{t["apk"]}</a><p class="about">{t["about"].format(v=VERSION)}</p>'
-        layout(lang, "", "BeadsLeads", short, f"""<header><h1><img src="{{up}}assets/logo.svg" alt="BeadsLeads" width="400" height="312"></h1><p class="tagline">{html.escape(short)}</p>{download}{store}</header>
+        layout(lang, "", "BeadsLeads", short, f"""<header><h1><img src="{{up}}assets/logo.svg" alt="BeadsLeads" width="400" height="312"></h1><p class="tagline">{html.escape(short)}</p>{download}{stores}</header>
 <main>
 <h2 class="title">{t["shots"]}</h2><div class="shots" tabindex="0" role="region" aria-label="{t["shots"]}">{pictures}</div>
 <article>{described((listing / "description.txt").read_text(encoding="utf-8"))}</article>

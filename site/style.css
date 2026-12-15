@@ -23,7 +23,11 @@ header h1 img { width: min(22rem, 80vw); }
 .button:hover { filter: brightness(1.06); }
 .button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .about { margin: 1.1rem 0 0; font-size: .95rem; }
-.soon { margin: .25rem 0 0; font-weight: 600; }
+.about + .button { margin-top: 1rem; }
+.soon { margin-top: 1.5rem; font-weight: 700; }
+.soon p { margin: 0 0 .6rem; }
+.soon ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 0; padding: 0; list-style: none; }
+.soon li { padding: .35rem 1rem; border: 3px dashed var(--ink); border-radius: 1rem; background: var(--cream); }
 
 main { max-width: 68rem; margin: auto; padding: 0 1.25rem 3rem; }
 .title { margin: 2.5rem 0 1rem; text-align: center; font-size: 1.75rem; }
