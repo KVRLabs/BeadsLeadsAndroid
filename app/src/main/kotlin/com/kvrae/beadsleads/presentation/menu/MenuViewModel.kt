@@ -40,14 +40,14 @@ class MenuViewModel(
 
     override fun send(intent: MenuIntent) {
         when (intent) {
-            is MenuIntent.Open -> reduce { copy(panel = intent.panel, puzzleSolved = puzzles.lastDay == today()) }
+            is MenuIntent.Open -> reduce { show(intent.panel).copy(puzzleSolved = puzzles.lastDay == today()) }
             MenuIntent.Refresh -> reduce { copy(puzzleSolved = puzzles.lastDay == today()) }
             is MenuIntent.ShowTab -> reduce { copy(tab = intent.tab) }
-            MenuIntent.Back -> reduce { copy(panel = panel.parent) }
-            is MenuIntent.Play -> emit(MenuEffect.StartGame(intent.mode, intent.level, now.settings.firstTo))
+            MenuIntent.Back -> reduce { show(parent) }
+            is MenuIntent.Play -> emit(MenuEffect.StartGame(intent.mode, intent.level, now.settings.firstTo, now.arcade))
             is MenuIntent.PlayTogether -> {
                 change { it.copy(nameOne = tidy(intent.one), nameTwo = tidy(intent.two)) }
-                emit(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal, now.settings.firstTo))
+                emit(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal, now.settings.firstTo, now.arcade))
             }
             is MenuIntent.SolvePuzzle -> emit(MenuEffect.SolvePuzzle(intent.number))
             is MenuIntent.SetFirstTo -> change { it.copy(firstTo = intent.wins) }

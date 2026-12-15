@@ -205,8 +205,8 @@
     <string name="next_puzzle">PUZZLE SUIVANT</string>
     <string name="all_puzzles">TOUS LES PUZZLES</string>
     <string name="fair_start">DÉPART ÉQUITABLE</string>
-    <string name="fair_start_note">La première perle ne va pas au centre. Sans erreur, c\'est match nul, même en Difficile.</string>
-    <string name="fair_start_hint">Commence où tu veux, sauf au centre</string>
+    <string name="fair_start_note">Aucun joueur ne pose sa première perle au centre, le CPU non plus. Sans erreur, c\'est match nul.</string>
+    <string name="fair_start_hint">Première perle : partout sauf au centre</string>
     <string name="fair_start_notice">Départ équitable : pas au centre</string>
     <string name="marks">SIGNES SUR LES PERLES</string>
     <string name="marks_note">Un rond et une croix, pour les distinguer sans les couleurs.</string>
@@ -217,4 +217,27 @@
         <item quantity="many">Peux-tu gagner en %1$d coups ?</item>
         <item quantity="other">Peux-tu gagner en %1$d coups ?</item>
     </plurals>
+
+    <!-- Arcade -->
+    <string name="arcade">ARCADE</string>
+    <string name="arcade_text">Les deux joueurs ont les mêmes trois pouvoirs, une fois chacun. Un pouvoir ne termine pas de ligne : il ne suffit donc jamais pour gagner.</string>
+    <string name="hard_arcade_text">Prévoit plusieurs coups et garde ses pouvoirs</string>
+    <string name="arcade_hint">Nouveau : touche un pouvoir pour l\'utiliser</string>
+    <string name="jump">SAUT</string>
+    <string name="jump_text">Une perle va sur n\'importe quel point libre</string>
+    <string name="jump_prompt">Saut : déplace une perle vers un point éloigné</string>
+    <string name="jump_done">Saut !</string>
+    <string name="freeze">GEL</string>
+    <string name="freeze_text">Une perle adverse passe son prochain tour</string>
+    <string name="freeze_prompt">Gel : touche une perle adverse</string>
+    <string name="freeze_done">Gelée pour un tour !</string>
+    <string name="freeze_refused">Il ne lui resterait aucun coup</string>
+    <string name="frozen_hint">Cette perle est gelée pour ce tour</string>
+    <string name="swap">ÉCHANGE</string>
+    <string name="swap_text">Une perle prend la place d\'une perle adverse voisine</string>
+    <string name="swap_prompt">Échange : déplace une perle sur sa voisine</string>
+    <string name="swap_done">Échangées !</string>
+    <string name="power_used">Déjà utilisé dans cette partie</string>
+    <string name="power_no_use">Inutilisable pour l\'instant</string>
+    <string name="power_no_line">Un pouvoir ne peut pas finir une ligne</string>
 </resources>

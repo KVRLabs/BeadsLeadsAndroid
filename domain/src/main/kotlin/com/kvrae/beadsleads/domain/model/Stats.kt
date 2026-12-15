@@ -10,6 +10,8 @@ data class Stats(
     val bestStreak: Int = 0,
     /** Matches of several games */
     val matchesWon: Int = 0,
+    /** Arcade games won. They count here only: with powers they are another game. */
+    val arcadeWins: Int = 0,
 ) {
     val won get() = wins.values.sum()
 

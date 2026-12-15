@@ -1,6 +1,7 @@
 package com.kvrae.beadsleads.presentation.game
 
 import androidx.lifecycle.viewModelScope
+import com.kvrae.beadsleads.domain.game.Arcade
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
@@ -52,7 +53,7 @@ class GameViewModel(
         when (intent) {
             is GameIntent.Start -> {
                 reduce { copy(series = Series(target = intent.firstTo), hintReadyAt = 0, undoReadyAt = 0) }
-                begin(newMatch(intent.mode, intent.level, last = null))
+                begin(newMatch(intent.mode, intent.level, last = null, intent.arcade))
             }
             is GameIntent.Continue -> {
                 reduce { copy(series = intent.game.series, hintReadyAt = intent.game.hintReadyAt, undoReadyAt = intent.game.undoReadyAt) }
@@ -94,10 +95,10 @@ class GameViewModel(
         else -> Player.One
     }
 
-    private fun nextMatch() = now.match.let { newMatch(it.mode, it.level, it.first) }
+    private fun nextMatch() = now.match.let { newMatch(it.mode, it.level, it.first, it.isArcade) }
 
-    private fun newMatch(mode: Mode, level: Level, last: Player?) =
-        Match(mode, level, first = firstPlayer(mode, last), fairStart = now.settings.fairStart)
+    private fun newMatch(mode: Mode, level: Level, last: Player?, arcade: Boolean) =
+        Match(mode, level, first = firstPlayer(mode, last), fairStart = now.settings.fairStart, arcade = if (arcade) Arcade() else null)
 
     private fun begin(match: Match) {
         reduce { copy(match = match, active = true, paused = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList()) }
@@ -144,7 +145,8 @@ class GameViewModel(
 
     private fun openReview() {
         val match = now.match
-        if (!now.active || !match.isOver) return
+        // Only the normal game is solved, so only there a move can be judged
+        if (!now.active || !match.isOver || match.isArcade) return
         viewModelScope.launch {
             val review = reviewGame(match)
             reduce { if (active && this.match == match) copy(review = ReviewState(review)) else this }

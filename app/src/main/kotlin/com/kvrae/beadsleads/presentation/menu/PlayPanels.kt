@@ -1,5 +1,6 @@
 package com.kvrae.beadsleads.presentation.menu
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,9 +8,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SmartToy
@@ -21,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -28,12 +32,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.presentation.components.BeadDot
 import com.kvrae.beadsleads.presentation.components.ButtonSize
@@ -48,6 +54,10 @@ import com.kvrae.beadsleads.presentation.components.VSpace
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
 import com.kvrae.beadsleads.presentation.components.title
+import com.kvrae.beadsleads.presentation.game.icon
+import com.kvrae.beadsleads.presentation.game.text
+import com.kvrae.beadsleads.presentation.game.title
+import com.kvrae.beadsleads.presentation.game.tone
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.LocalFonts
 import com.kvrae.beadsleads.presentation.theme.Tone
@@ -70,12 +80,44 @@ internal fun ModesPanel(send: (MenuIntent) -> Unit) {
             first = { CandyButton(stringResource(R.string.vs_cpu), { send(MenuIntent.Open(MenuPanel.Level)) }, Modifier.fillMaxWidth().enter(1), Tone.Blue, ButtonSize.Large, Icons.Rounded.SmartToy) },
             second = { CandyButton(stringResource(R.string.vs_player), { send(MenuIntent.Open(MenuPanel.Players)) }, Modifier.fillMaxWidth().enter(2), Tone.Green, ButtonSize.Large, Icons.Rounded.People) },
         )
-        BackButton(3, send)
+        VSpace(14.dp)
+        CandyButton(stringResource(R.string.arcade), { send(MenuIntent.Open(MenuPanel.Arcade)) }, Modifier.fillMaxWidth().enter(3), Tone.Red, ButtonSize.Large, Icons.Rounded.Bolt)
+        BackButton(4, send)
+    }
+}
+
+/** What the powers do, then who to play */
+@Composable
+internal fun ArcadePanel(send: (MenuIntent) -> Unit) {
+    CandyPanel(stringResource(R.string.arcade), tone = Tone.Red, width = if (LocalWide.current) 640.dp else 330.dp) {
+        Halves(
+            first = {
+                Power.entries.forEachIndexed { i, power ->
+                    Tile(i, Modifier.fillMaxWidth()) {
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                            Box(Modifier.size(44.dp).outlined(power.tone.fill, 99.dp, 3.dp), Alignment.Center) {
+                                Image(power.icon, null, Modifier.size(24.dp), colorFilter = ColorFilter.tint(Color.White))
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Label(stringResource(power.title), 18.sp)
+                                Note(stringResource(power.text), align = TextAlign.Start)
+                            }
+                        }
+                    }
+                }
+            },
+            second = {
+                Note(stringResource(R.string.arcade_text), Modifier.enter(3))
+                CandyButton(stringResource(R.string.vs_cpu), { send(MenuIntent.Open(MenuPanel.Level)) }, Modifier.fillMaxWidth().enter(4), Tone.Blue, icon = Icons.Rounded.SmartToy)
+                CandyButton(stringResource(R.string.vs_player), { send(MenuIntent.Open(MenuPanel.Players)) }, Modifier.fillMaxWidth().enter(5), Tone.Green, icon = Icons.Rounded.People)
+            },
+        )
+        BackButton(6, send)
     }
 }
 
 @Composable
-internal fun LevelPanel(settings: Settings, send: (MenuIntent) -> Unit) {
+internal fun LevelPanel(settings: Settings, arcade: Boolean, send: (MenuIntent) -> Unit) {
     CandyPanel(stringResource(R.string.cpu_level), tone = Tone.Blue) {
         FirstTo(settings, send)
         VSpace(14.dp)
@@ -83,7 +125,8 @@ internal fun LevelPanel(settings: Settings, send: (MenuIntent) -> Unit) {
             Level.entries.forEachIndexed { i, level ->
                 Column(Modifier.enter(i + 1), Arrangement.spacedBy(4.dp)) {
                     CandyButton(stringResource(level.title), { send(MenuIntent.Play(Mode.VsCpu, level)) }, Modifier.fillMaxWidth(), level.tone) { LevelDots(level) }
-                    Note(stringResource(level.text), Modifier.fillMaxWidth())
+                    // With powers there are too many positions to know
+                    Note(stringResource(if (arcade && level == Level.Hard) R.string.hard_arcade_text else level.text), Modifier.fillMaxWidth())
                 }
             }
         }

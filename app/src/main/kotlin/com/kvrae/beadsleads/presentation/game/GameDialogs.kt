@@ -96,7 +96,7 @@ internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay 
                     else -> stringResource(R.string.cpu_beat_you)
                 }
                 if (why != null) Note(why, Modifier.enter(2))
-                if (cpu && happy && state.stats.streak > 1) Label(stringResource(R.string.streak_now, state.stats.streak), 18.sp, Modifier.enter(3), Candy.GreenDark)
+                if (cpu && happy && !match.isArcade && state.stats.streak > 1) Label(stringResource(R.string.streak_now, state.stats.streak), 18.sp, Modifier.enter(3), Candy.GreenDark)
             },
             second = {
                 state.unlocked.forEach { UnlockedLook(it, Modifier.enter(3)) }
@@ -112,8 +112,8 @@ internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay 
                 }
                 if (series.target > 0 && !matchOver) Note(stringResource(R.string.first_to_wins, series.target), Modifier.enter(3))
                 CandyButton(stringResource(if (series.target == 0) R.string.replay else if (matchOver) R.string.new_match else R.string.next_game), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(4), icon = Icons.Rounded.Replay)
-                Row(Modifier.width(220.dp).enter(5), Arrangement.spacedBy(10.dp)) {
-                    CandyButton(stringResource(R.string.review), { send(GameIntent.OpenReview) }, Modifier.weight(1f), Tone.Blue, ButtonSize.Small, Icons.Rounded.Search)
+                if (!match.isArcade || happy) Row(Modifier.width(220.dp).enter(5), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
+                    if (!match.isArcade) CandyButton(stringResource(R.string.review), { send(GameIntent.OpenReview) }, Modifier.weight(1f), Tone.Blue, ButtonSize.Small, Icons.Rounded.Search)
                     if (happy) {
                         val boast = if (cpu) stringResource(R.string.share_win, stringResource(match.level.title)) else title
                         RoundButton(Icons.Rounded.Share, stringResource(R.string.share), rememberShare(match, boast, state.settings), tone = Tone.Yellow, size = 48.dp)

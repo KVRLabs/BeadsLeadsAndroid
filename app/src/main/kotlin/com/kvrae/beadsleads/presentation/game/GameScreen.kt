@@ -15,6 +15,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.Pause
@@ -73,9 +74,10 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
                         Arrangement.spacedBy(8.dp),
                         Alignment.CenterVertically,
                     ) {
+                        if (match.isArcade) Image(Icons.Rounded.Bolt, stringResource(R.string.arcade), Modifier.size(22.dp), colorFilter = ColorFilter.tint(Candy.Ink))
                         if (match.mode == Mode.VsCpu) {
                             // A match needs the room for its target
-                            if (state.series.target == 0) LevelDots(match.level)
+                            if (state.series.target == 0 && !match.isArcade) LevelDots(match.level)
                             Label(stringResource(match.level.title), 18.sp, Modifier.weight(1f, fill = false), fit = true)
                         } else Label(stringResource(R.string.vs_player), 18.sp, Modifier.weight(1f, fill = false), fit = true)
                         if (state.series.target > 0) {
