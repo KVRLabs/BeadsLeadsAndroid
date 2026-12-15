@@ -6,22 +6,29 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
+import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.domain.repository.AchievementRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
+import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -37,6 +44,10 @@ fun statsRepository(context: Context): StatsRepository = DataStoreStatsRepositor
 
 fun gameRepository(context: Context): GameRepository = DataStoreGameRepository(context.applicationContext.dataStore)
 
+fun puzzleRepository(context: Context): PuzzleRepository = DataStorePuzzleRepository(context.applicationContext.dataStore)
+
+fun achievementRepository(context: Context): AchievementRepository = DataStoreAchievementRepository(context.applicationContext.dataStore)
+
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     private val sound = booleanPreferencesKey("sound")
     private val vibration = booleanPreferencesKey("vibration")
@@ -48,6 +59,9 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     private val undo = booleanPreferencesKey("undo")
     private val language = stringPreferencesKey("language")
     private val timer = intPreferencesKey("turn_timer")
+    private val firstTo = intPreferencesKey("first_to")
+    private val nameOne = stringPreferencesKey("name_one")
+    private val nameTwo = stringPreferencesKey("name_two")
 
     /**
      * Version 2.0.0's key. It was off by default and saved along with any other setting, so a 0 there doesn't mean
@@ -70,6 +84,9 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             hintEvery = p[hintEvery] ?: d.hintEvery,
             undo = p[undo] ?: d.undo,
             language = Language.entries.find { it.name == p[language] } ?: d.language,
+            firstTo = p[firstTo] ?: d.firstTo,
+            nameOne = p[nameOne] ?: d.nameOne,
+            nameTwo = p[nameTwo] ?: d.nameTwo,
         )
     }
 
@@ -86,6 +103,9 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             p[hintEvery] = next.hintEvery
             p[undo] = next.undo
             p[language] = next.language.name
+            p[firstTo] = next.firstTo
+            p[nameOne] = next.nameOne
+            p[nameTwo] = next.nameTwo
         }
     }
 }
@@ -94,6 +114,7 @@ internal class DataStoreStatsRepository(private val store: DataStore<Preferences
     private val played = intPreferencesKey("played")
     private val streak = intPreferencesKey("streak")
     private val bestStreak = intPreferencesKey("best_streak")
+    private val matchesWon = intPreferencesKey("matches_won")
     private fun wins(level: Level) = intPreferencesKey("wins_${level.name}")
 
     override val stats = store.data.map(::read).distinctUntilChanged()
@@ -103,6 +124,7 @@ internal class DataStoreStatsRepository(private val store: DataStore<Preferences
         wins = Level.entries.associateWith { p[wins(it)] ?: 0 },
         streak = p[streak] ?: 0,
         bestStreak = p[bestStreak] ?: 0,
+        matchesWon = p[matchesWon] ?: 0,
     )
 
     override suspend fun update(change: (Stats) -> Stats) {
@@ -112,11 +134,15 @@ internal class DataStoreStatsRepository(private val store: DataStore<Preferences
             Level.entries.forEach { p[wins(it)] = next.wins[it] ?: 0 }
             p[streak] = next.streak
             p[bestStreak] = next.bestStreak
+            p[matchesWon] = next.matchesWon
         }
     }
 }
 
-/** Kept as text: mode, level, both scores, the moves and when hints are back, such as `VsCpu|Hard|1|0|0-4 3-1|6` */
+/**
+ * Kept as text: mode, level, both scores, the moves, when hints and undo are back, the wins the match is played to and
+ * who started, such as `VsCpu|Hard|1|0|0-4 3-1|6|0|3|One`. Version 2.0.0 stopped before the last two.
+ */
 internal class DataStoreGameRepository(private val store: DataStore<Preferences>) : GameRepository {
     private val game = stringPreferencesKey("game")
 
@@ -127,15 +153,61 @@ internal class DataStoreGameRepository(private val store: DataStore<Preferences>
     }
 
     private fun write(game: SavedGame) = with(game) {
-        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { "${it.bead}-${it.to}" }, hintReadyAt, undoReadyAt).joinToString("|")
+        listOf(match.mode.name, match.level.name, series.one, series.two, match.history.joinToString(" ") { "${it.bead}-${it.to}" }, hintReadyAt, undoReadyAt, series.target, match.first?.name.orEmpty()).joinToString("|")
     }
 
     /** Null for anything that isn't a legal unfinished game: there is just nothing to continue then */
     private fun read(text: String): SavedGame? = runCatching {
         val parts = text.split("|")
         val (mode, level, one, two, moves) = parts
-        val history = moves.split(" ").map { move -> move.split("-").let { (bead, to) -> Move(bead.toInt(), to.toInt()) } }
-        val match = Match.replay(Mode.entries.first { it.name == mode }, Level.entries.first { it.name == level }, history)
-        SavedGame(match, Series(one.toInt(), two.toInt()), parts.getOrNull(5)?.toInt() ?: 0, parts.getOrNull(6)?.toInt() ?: 0).takeUnless { match.isOver }
+        val history = moves.split(" ").filter(String::isNotEmpty).map { move -> move.split("-").let { (bead, to) -> Move(bead.toInt(), to.toInt()) } }
+        fun number(i: Int) = parts.getOrNull(i)?.toInt() ?: 0
+        val first = Player.entries.find { it.name == parts.getOrNull(8) }
+        val match = Mode.entries.first { it.name == mode }.let { m ->
+            val l = Level.entries.first { it.name == level }
+            if (first == null) Match.replay(m, l, history) else Match.replay(m, l, history, first)
+        }
+        SavedGame(match, Series(one.toInt(), two.toInt(), number(7)), number(5), number(6)).takeIf { it.isWorthKeeping }
     }.getOrNull()
+}
+
+internal class DataStorePuzzleRepository(private val store: DataStore<Preferences>) : PuzzleRepository {
+    private val solved = intPreferencesKey("puzzles_solved")
+    private val perfect = intPreferencesKey("puzzles_perfect")
+    private val lastDay = longPreferencesKey("puzzle_last_day")
+    private val streak = intPreferencesKey("puzzle_streak")
+    private val bestStreak = intPreferencesKey("puzzle_best_streak")
+
+    override val progress = store.data.map(::read).distinctUntilChanged()
+
+    private fun read(p: Preferences) = PuzzleProgress(p[solved] ?: 0, p[perfect] ?: 0, p[lastDay], p[streak] ?: 0, p[bestStreak] ?: 0)
+
+    override suspend fun update(change: (PuzzleProgress) -> PuzzleProgress) {
+        store.edit { p ->
+            val next = change(read(p))
+            val day = next.lastDay ?: return@edit
+            p[solved] = next.solved
+            p[perfect] = next.perfect
+            p[lastDay] = day
+            p[streak] = next.streakOn(day)
+            p[bestStreak] = next.bestStreak
+        }
+    }
+}
+
+internal class DataStoreAchievementRepository(private val store: DataStore<Preferences>) : AchievementRepository {
+    private val names = stringSetPreferencesKey("achievements")
+
+    override val unlocked = store.data.map(::read).distinctUntilChanged()
+
+    private fun read(p: Preferences) = p[names].orEmpty().let { names -> Achievement.entries.filter { it.name in names }.toSet() }
+
+    override suspend fun add(achievements: List<Achievement>): List<Achievement> {
+        var new = emptyList<Achievement>()
+        store.edit { p ->
+            new = achievements - read(p)
+            if (new.isNotEmpty()) p[names] = p[names].orEmpty() + new.map { it.name }
+        }
+        return new
+    }
 }

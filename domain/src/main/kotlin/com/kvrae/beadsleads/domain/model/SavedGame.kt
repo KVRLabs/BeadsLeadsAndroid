@@ -2,7 +2,7 @@ package com.kvrae.beadsleads.domain.model
 
 import com.kvrae.beadsleads.domain.game.Match
 
-/** An unfinished game, with the score of the games before it */
+/** An unfinished game, or the next one of an unfinished match, with the score of the games before it */
 data class SavedGame(
     val match: Match,
     val series: Series,
@@ -10,4 +10,7 @@ data class SavedGame(
     val hintReadyAt: Int = 0,
     /** The same for taking a move back */
     val undoReadyAt: Int = 0,
-)
+) {
+    /** Whether there is anything to come back to */
+    val isWorthKeeping get() = !match.isOver && (match.moves > 0 || series.isHalfway)
+}

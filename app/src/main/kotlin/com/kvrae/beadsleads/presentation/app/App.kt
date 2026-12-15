@@ -40,6 +40,10 @@ import com.kvrae.beadsleads.presentation.menu.MenuIntent
 import com.kvrae.beadsleads.presentation.menu.MenuPanel
 import com.kvrae.beadsleads.presentation.menu.MenuScreen
 import com.kvrae.beadsleads.presentation.menu.MenuViewModel
+import com.kvrae.beadsleads.presentation.puzzle.PuzzleEffect
+import com.kvrae.beadsleads.presentation.puzzle.PuzzleIntent
+import com.kvrae.beadsleads.presentation.puzzle.PuzzleScreen
+import com.kvrae.beadsleads.presentation.puzzle.PuzzleViewModel
 import com.kvrae.beadsleads.presentation.splash.SplashScreen
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.LocalBeads
@@ -52,23 +56,28 @@ import kotlin.math.hypot
 
 /** Shows the screens and carries what one asks of another: the menu starts games, a game ends in the menu */
 @Composable
-fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: TutorialViewModel) {
+fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: TutorialViewModel, puzzle: PuzzleViewModel) {
     val state by app.state.collectAsStateWithLifecycle()
     val menuState by menu.state.collectAsStateWithLifecycle()
     val gameState by game.state.collectAsStateWithLifecycle()
     val tutorialState by tutorial.state.collectAsStateWithLifecycle()
+    val puzzleState by puzzle.state.collectAsStateWithLifecycle()
     val feedback = rememberFeedback(state.settings)
 
     LaunchedEffect(Unit) {
         menu.effects.collect { effect ->
             when (effect) {
                 is MenuEffect.StartGame -> {
-                    game.send(GameIntent.Start(effect.mode, effect.level))
+                    game.send(GameIntent.Start(effect.mode, effect.level, effect.firstTo))
                     app.send(AppIntent.ShowGame)
                 }
                 MenuEffect.Learn -> {
                     tutorial.send(TutorialIntent.Start)
                     app.send(AppIntent.ShowTutorial)
+                }
+                MenuEffect.SolvePuzzle -> {
+                    puzzle.send(PuzzleIntent.Start)
+                    app.send(AppIntent.ShowPuzzle)
                 }
                 is MenuEffect.ContinueGame -> {
                     game.send(GameIntent.Continue(effect.game))
@@ -99,10 +108,23 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
             }
         }
     }
+    LaunchedEffect(Unit) {
+        puzzle.effects.collect { effect ->
+            when (effect) {
+                is PuzzleEffect.Feedback -> feedback(effect.cue)
+                PuzzleEffect.Exit -> {
+                    menu.send(MenuIntent.Open(MenuPanel.Main))
+                    app.send(AppIntent.ShowMenu)
+                }
+            }
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { menu.send(MenuIntent.Refresh) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { game.send(GameIntent.Pause) }
 
     BackHandler(state.screen == Screen.Game) { game.send(GameIntent.Back) }
     BackHandler(state.screen == Screen.Tutorial) { tutorial.send(TutorialIntent.Leave) }
+    BackHandler(state.screen == Screen.Puzzle) { puzzle.send(PuzzleIntent.Leave) }
     BackHandler(state.screen == Screen.Menu && menuState.panel != MenuPanel.Main) { menu.send(MenuIntent.Back) }
 
     // The wipe: a disc with the three beads grows over the old screen, the new one takes its place, and the disc shrinks away
@@ -117,7 +139,7 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
     }
 
     val view = LocalView.current
-    val darkIcons = shown == Screen.Menu || ((shown == Screen.Game || shown == Screen.Tutorial) && state.settings.background.scene.light)
+    val darkIcons = shown == Screen.Menu || (shown != Screen.Splash && state.settings.background.scene.light)
     (LocalContext.current as? ComponentActivity)?.window?.let { window ->
         SideEffect {
             WindowCompat.getInsetsController(window, view).run {
@@ -135,6 +157,7 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
                     Screen.Menu -> MenuScreen(menuState, menu::send)
                     Screen.Game -> GameScreen(gameState, game.clock, game::send)
                     Screen.Tutorial -> TutorialScreen(tutorialState, tutorial::send)
+                    Screen.Puzzle -> PuzzleScreen(puzzleState, puzzle::send)
                 }
                 if (wipe.value > 0f) {
                     val beads = LocalBeads.current

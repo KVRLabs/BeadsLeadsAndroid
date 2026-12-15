@@ -10,7 +10,10 @@ This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](h
 - Place your three beads on the board, then slide them along the lines. Beads can't jump.
 - Three in a row, column or diagonal wins. The same position three times is a draw.
 - Play the CPU on three levels, or a friend on the same phone.
-- A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, four bead palettes, three boards and four backgrounds.
+- Single games, or a match to 3 or 5 wins. Two players can enter their names.
+- A daily puzzle: win in 2 to 5 moves against the best defense, and keep your days in a row going. The puzzles are found on the phone, in the solved game.
+- Nine achievements, each unlocking a bead palette, a board or a background.
+- A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, eight bead palettes, six boards and six backgrounds.
 - Leave a game and continue it later, even after closing the app.
 - Review a finished game move by move, with the mistakes marked and the better move shown.
 - Learn by playing: a four-step tutorial on the real board.
@@ -27,7 +30,7 @@ Clean Architecture in three modules. Dependencies point at `:domain`, which know
 | `:data` | The repositories, kept in DataStore. |
 | `:app` | Compose UI and ViewModels in `presentation`, and `di/AppContainer`, which puts the layers together. |
 
-The presentation is MVI. Each feature (`app`, `menu`, `game`, `tutorial`) has a contract with its `State` and `Intent`, and its
+The presentation is MVI. Each feature (`app`, `menu`, `game`, `tutorial`, `puzzle`) has a contract with its `State` and `Intent`, and its
 `Effect` if it has any. Screens draw the state and send intents; only the ViewModel changes the state.
 `App` passes on what one feature asks of another, such as the menu starting a game.
 
