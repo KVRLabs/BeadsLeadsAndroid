@@ -48,6 +48,12 @@ With perfect play the first player wins by taking the centre. Hard plays the sol
 
 Needs JDK 21. Android 8.0 (API 26) and up.
 
+## The website
+
+`site/build.py` makes the game's page and its privacy policy, in the three languages, from `site/` and the store texts in
+`store/listing`. Try it with `python3 site/build.py && python3 -m http.server -d _site`. GitHub Actions publishes it to GitHub Pages
+from the `store-website` branch.
+
 ## Artwork
 
 No bitmaps: the backgrounds, the board and the beads are drawn in code (`components/Scenery.kt`), and the logo and
