@@ -1,9 +1,10 @@
 <resources>
-    <string name="app_name">BeadsLeads</string>
-    <string name="studio">KVR Lab</string>
+    <string name="app_name" translatable="false">BeadsLeads</string>
+    <string name="studio" translatable="false">KVR Lab</string>
     <string name="presents">PRESENTS</string>
     <string name="skip_intro">Skip the intro</string>
 
+    <string name="continue_game">CONTINUE</string>
     <string name="play_game">PLAY</string>
     <string name="settings">SETTINGS</string>
     <string name="stats">STATS</string>
@@ -22,6 +23,10 @@
     <string name="hard">HARD</string>
     <string name="hard_text">Knows every position. Only a perfect game beats it.</string>
 
+    <string name="tab_general">GENERAL</string>
+    <string name="tab_look">LOOK</string>
+    <string name="language">LANGUAGE</string>
+    <string name="language_auto">AUTO</string>
     <string name="sound">SOUND</string>
     <string name="vibration">VIBRATION</string>
     <string name="bead_colors">BEAD COLORS</string>
@@ -44,14 +49,37 @@
     <string name="reset_stats">RESET STATS</string>
     <string name="reset_confirm">TAP AGAIN TO RESET</string>
 
-    <string name="rule_1">Each player has 3 beads.</string>
-    <string name="rule_2">Take turns: drag a bead from your tray onto any free point of the board.</string>
-    <string name="rule_3">Once your 3 beads are on the board, slide one along a line to the next point, if it is free. Beads can\'t jump over each other.</string>
-    <string name="rule_4">Line up your 3 beads in a row, a column or a diagonal to win. The same position three times is a draw.</string>
-    <string name="tap_tip">Tip: you can also tap a bead, then tap a point.</string>
+
+    <string name="lesson_of">Lesson %1$d of %2$d</string>
+    <string name="leave_tutorial">Leave the tutorial</string>
+    <string name="lesson_place">Place a bead</string>
+    <string name="lesson_place_task">Your beads are at the bottom. Drag one onto any point of the board.</string>
+    <string name="lesson_place_done">You and your opponent take turns until all the beads are on the board.</string>
+    <string name="lesson_slide">Slide a bead</string>
+    <string name="lesson_slide_task">Your tray is empty, so now you slide. Move a bead along a line to a free point next to it.</string>
+    <string name="lesson_slide_done">One step at a time, and never over another bead.</string>
+    <string name="lesson_block">Stop their line</string>
+    <string name="lesson_block_task">Your opponent needs one more bead for three in a line. Get there first!</string>
+    <string name="lesson_block_missed">They would win next turn. Take the point that finishes their line.</string>
+    <string name="lesson_block_done">Always look at what your opponent can do next.</string>
+    <string name="lesson_win">Win the game</string>
+    <string name="lesson_win_task">You are one slide away from three in a line. Can you see it?</string>
+    <string name="lesson_win_missed">Not that one. Look at the diagonal from the top left corner.</string>
+    <string name="lesson_win_done">Three in a row, a column or a diagonal wins.</string>
+    <string name="well_done">WELL DONE!</string>
+    <string name="show_me">SHOW ME</string>
+    <string name="next">NEXT</string>
+    <string name="ready">YOU\'RE READY!</string>
+    <string name="tip_timer">Watch the counter on your bead: at zero, a random move is played for you.</string>
+    <string name="tip_draw">The same position three times is a draw.</string>
+    <string name="tip_help">Stuck? Take a move back, or use a hint against the CPU: you get one every 3 turns.</string>
+    <string name="tip_tap">You can also tap a bead, then tap a point.</string>
+    <string name="again">AGAIN</string>
 
     <string name="pause">Pause</string>
+    <string name="undo">Take back the last move</string>
     <string name="hint">Show the best move</string>
+    <string name="hint_wait">Next hint in %1$d of your turns</string>
     <string name="pause_menu">PAUSED</string>
     <string name="resume">RESUME</string>
     <string name="restart">RESTART</string>
@@ -65,7 +93,7 @@
     <string name="thinking">THINKING…</string>
     <string name="waiting">WAITING</string>
     <string name="who_starts">WHO STARTS?</string>
-    <string name="seconds_left">%1$s · %2$ds</string>
+    <string name="seconds_left">Seconds left: %1$d</string>
 
     <string name="drag_hint">Drag a bead onto the board</string>
     <string name="slide_hint">Slide a bead to a free point next to it</string>
@@ -80,9 +108,21 @@
     <string name="draw_why">The same position came up three times.</string>
     <string name="beat_cpu">You beat the CPU on %1$s!</string>
     <string name="cpu_beat_you">The CPU got you this time.</string>
-    <string name="streak_now">%1$d wins in a row</string>
+    <string name="streak_now">Wins in a row: %1$d</string>
     <string name="replay">PLAY AGAIN</string>
     <string name="score">Score %1$d to %2$d</string>
+
+    <string name="review">REVIEW</string>
+    <string name="previous_move">Previous move</string>
+    <string name="next_move">Next move</string>
+    <string name="close_review">Close the review</string>
+    <string name="move_of">MOVE %1$d / %2$d</string>
+    <string name="review_summary">Mistakes · %1$s: %2$d · %3$s: %4$d</string>
+    <string name="review_move">%1$s: %2$s</string>
+    <string name="verdict_good">good move</string>
+    <string name="verdict_slow">still winning, but the lit move wins sooner</string>
+    <string name="verdict_missed_win">missed a win! The lit move keeps it</string>
+    <string name="verdict_blunder">mistake! The lit move was safer</string>
 
     <string name="a11y_bead">%1$s, bead %2$d</string>
     <string name="a11y_on_point">On point %1$d</string>

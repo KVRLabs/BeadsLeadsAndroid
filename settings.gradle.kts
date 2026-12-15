@@ -14,4 +14,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "BeadsLeads"
-include(":app", ":game")
+include(":app", ":data", ":domain")

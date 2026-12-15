@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="Beads Leads 2" width="320">
+
 # BeadsLeads
 
 A quick strategy board game for Android: three beads each, get them in a line before the other player does.
@@ -8,27 +10,44 @@ This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](h
 - Place your three beads on the board, then slide them along the lines. Beads can't jump.
 - Three in a row, column or diagonal wins. The same position three times is a draw.
 - Play the CPU on three levels, or a friend on the same phone.
-- Optional move timer, hints against the CPU, stats and win streaks, two bead palettes and two backgrounds.
+- A countdown for each turn (10, 20 or 30 seconds, or off), undo, a hint every three turns against the CPU, stats and win streaks, two bead palettes and two backgrounds.
+- Leave a game and continue it later, even after closing the app.
+- Review a finished game move by move, with the mistakes marked and the better move shown.
+- Learn by playing: a four-step tutorial on the real board.
+- In English, French and Arabic (right to left), switched in Settings.
 - Works offline. No account, no permissions, nothing collected.
 
 ## The code
 
+Clean Architecture in three modules. Dependencies point at `:domain`, which knows nothing of the others.
+
 | Module | What's in it |
 |---|---|
-| `:game` | Rules, solver and CPU. Plain Kotlin with no Android code. |
-| `:app` | Compose UI, `GameViewModel` (turns, timer, CPU pacing), DataStore, sounds. |
+| `:domain` | Rules, solver and CPU, the settings and stats models, repository interfaces, use cases. Plain Kotlin with no Android code. |
+| `:data` | The repositories, kept in DataStore. |
+| `:app` | Compose UI and ViewModels in `presentation`, and `di/AppContainer`, which puts the layers together. |
+
+The presentation is MVI. Each feature (`app`, `menu`, `game`, `tutorial`) has a contract with its `State` and `Intent`, and its
+`Effect` if it has any. Screens draw the state and send intents; only the ViewModel changes the state.
+`App` passes on what one feature asks of another, such as the menu starting a game.
 
 The game has only about 6,800 positions, so `Solver` works them all out once and the CPU reads the answer.
 With perfect play the first player wins by taking the centre. Hard plays the solved game; Normal and Easy make mistakes.
 
 ```bash
 ./gradlew :app:installDebug                      # build and install
-./gradlew :game:test :app:testDebugUnitTest      # tests
+./gradlew :domain:test testDebugUnitTest         # tests
 ./gradlew :app:assembleRelease                   # minified, unsigned
 ```
 
 Needs JDK 21. Android 8.0 (API 26) and up.
 
+## Artwork
+
+No bitmaps: the backgrounds, the board and the beads are drawn in code (`components/Scenery.kt`), and the logo and
+icon are vectors. The sounds are short synthesized tones.
+
 ## Credits
 
-Fonts: Chewy by Sideshow, under the [Apache License 2.0](licenses/Chewy-LICENSE.txt); Fredoka, under the [SIL Open Font License](licenses/Fredoka-OFL.txt).
+Fonts, under the SIL Open Font License: [Fredoka](licenses/Fredoka-OFL.txt), and
+[Baloo Bhaijaan 2](licenses/BalooBhaijaan2-OFL.txt) for Arabic, cut down to the characters the game uses.

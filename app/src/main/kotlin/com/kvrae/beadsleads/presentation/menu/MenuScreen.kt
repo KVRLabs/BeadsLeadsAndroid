@@ -1,0 +1,101 @@
+package com.kvrae.beadsleads.presentation.menu
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.QuestionMark
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.kvrae.beadsleads.R
+import com.kvrae.beadsleads.presentation.components.Backdrop
+import com.kvrae.beadsleads.presentation.components.ButtonSize
+import com.kvrae.beadsleads.presentation.components.CandyButton
+import com.kvrae.beadsleads.presentation.components.LocalWide
+import com.kvrae.beadsleads.presentation.components.RoundButton
+import com.kvrae.beadsleads.presentation.components.Scene
+import com.kvrae.beadsleads.presentation.components.ScrollCentered
+import com.kvrae.beadsleads.presentation.components.enter
+import com.kvrae.beadsleads.presentation.theme.Tone
+
+@Composable
+fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
+    Box {
+        Backdrop(Scene.Sunset, beads = true)
+        key(state.panel) {
+            ScrollCentered {
+                when (state.panel) {
+                    MenuPanel.Main -> MainMenu(state.unfinished != null, send)
+                    MenuPanel.Modes -> ModesPanel(send)
+                    MenuPanel.Level -> LevelPanel(send)
+                    MenuPanel.Settings -> SettingsPanel(state.settings, state.tab, send)
+                    MenuPanel.Stats -> StatsPanel(state.stats, send)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MainMenu(canContinue: Boolean, send: (MenuIntent) -> Unit) {
+    val logo = @Composable {
+        val float = rememberInfiniteTransition(label = "logo")
+        val t by float.animateFloat(-1f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "float")
+        Image(
+            painterResource(R.drawable.logo),
+            stringResource(R.string.app_name),
+            Modifier.width(250.dp).graphicsLayer {
+                translationY = t * 4.dp.toPx()
+                rotationZ = t
+            },
+            contentScale = ContentScale.FillWidth,
+        )
+    }
+    val buttons = @Composable {
+        Column(Modifier.width(300.dp), Arrangement.spacedBy(12.dp)) {
+            if (canContinue) CandyButton(stringResource(R.string.continue_game), { send(MenuIntent.Continue) }, Modifier.fillMaxWidth().enter(0), Tone.Red, icon = Icons.Rounded.History)
+            CandyButton(stringResource(R.string.play_game), { send(MenuIntent.Open(MenuPanel.Modes)) }, Modifier.fillMaxWidth().enter(1), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
+            // The rest is needed less often: icons only, which screen readers name
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally)) {
+                RoundButton(Icons.Rounded.Settings, stringResource(R.string.settings), { send(MenuIntent.Open(MenuPanel.Settings)) }, Modifier.enter(2), Tone.Blue, 64.dp)
+                RoundButton(Icons.Rounded.BarChart, stringResource(R.string.stats), { send(MenuIntent.Open(MenuPanel.Stats)) }, Modifier.enter(3), Tone.Yellow, 64.dp)
+                RoundButton(Icons.Rounded.QuestionMark, stringResource(R.string.how_to_play), { send(MenuIntent.Learn) }, Modifier.enter(4), Tone.Cream, 64.dp)
+            }
+        }
+    }
+    if (LocalWide.current) {
+        Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
+            logo()
+            buttons()
+        }
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            logo()
+            buttons()
+        }
+    }
+}

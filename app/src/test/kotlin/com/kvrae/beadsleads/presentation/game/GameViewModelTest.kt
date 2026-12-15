@@ -1,0 +1,259 @@
+package com.kvrae.beadsleads.presentation.game
+
+import com.kvrae.beadsleads.domain.game.Cpu
+import com.kvrae.beadsleads.domain.game.Level
+import com.kvrae.beadsleads.domain.game.Mode
+import com.kvrae.beadsleads.domain.game.Move
+import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.domain.usecase.CpuPlayer
+import com.kvrae.beadsleads.domain.usecase.RecordResult
+import com.kvrae.beadsleads.domain.usecase.ReviewGame
+import com.kvrae.beadsleads.presentation.FakeGames
+import com.kvrae.beadsleads.presentation.FakeSettings
+import com.kvrae.beadsleads.presentation.FakeStats
+import com.kvrae.beadsleads.presentation.MainDispatcherRule
+import com.kvrae.beadsleads.presentation.feedback.Cue
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class GameViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val stats = FakeStats()
+    private val games = FakeGames()
+    private val effects = mutableListOf<GameEffect>()
+
+    private fun test(settings: Settings = Settings(), body: TestScope.(GameViewModel) -> Unit) = runTest(main.dispatcher) {
+        val vm = GameViewModel(FakeSettings(settings), stats, games, CpuPlayer(main.dispatcher), RecordResult(stats), ReviewGame(main.dispatcher))
+        backgroundScope.launch { vm.effects.toList(effects) }
+        runCurrent()
+        body(vm)
+    }
+
+    private fun GameViewModel.play(bead: Int, to: Int) = send(GameIntent.Play(Move(bead, to)))
+
+    @Test
+    fun `the cpu answers after a think, not while paused`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        vm.play(0, 4)
+        vm.send(GameIntent.Pause)
+        advanceTimeBy(5_000)
+        assertEquals(1, vm.state.value.match.moves)
+        vm.send(GameIntent.Resume)
+        advanceTimeBy(1_500)
+        assertEquals(2, vm.state.value.match.moves)
+        assertEquals(Player.One, vm.state.value.match.turn)
+    }
+
+    @Test
+    fun `the timer plays a move at zero and keeps its time over a pause`() = test(Settings(timer = 10)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        advanceTimeBy(6_050)
+        vm.send(GameIntent.Pause)
+        advanceTimeBy(60_000)
+        assertEquals(4_000, vm.clock.value)
+        vm.send(GameIntent.Resume)
+        advanceTimeBy(3_900)
+        assertEquals(0, vm.state.value.match.moves)
+        advanceTimeBy(200)
+        assertEquals(1, vm.state.value.match.moves)
+        assertTrue(vm.state.value.timeUp)
+        assertEquals(List(3) { GameEffect.Feedback(Cue.Tick) } + GameEffect.Feedback(Cue.Drop), effects)
+    }
+
+    @Test
+    fun `leaving the game stops it`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu))
+        vm.play(0, 4)
+        vm.send(GameIntent.Leave)
+        advanceTimeBy(5_000)
+        assertEquals(1, vm.state.value.match.moves)
+        assertEquals(GameEffect.Exit, effects.last())
+    }
+
+    @Test
+    fun `a game that was left takes no more taps`() = test(Settings(timer = 10)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        vm.send(GameIntent.Leave)
+        listOf(GameIntent.Leave, GameIntent.Restart, GameIntent.Pause, GameIntent.Back, GameIntent.Play(Move(0, 4))).forEach(vm::send)
+        advanceTimeBy(30_000)
+        assertEquals(0, vm.state.value.match.moves)
+        assertFalse(vm.state.value.paused)
+        assertEquals(listOf(GameEffect.Exit), effects)
+    }
+
+    @Test
+    fun `back pauses, resumes, and leaves a finished game`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        vm.send(GameIntent.Back)
+        assertTrue(vm.state.value.paused)
+        vm.send(GameIntent.Back)
+        assertFalse(vm.state.value.paused)
+        listOf(0 to 0, 3 to 3, 1 to 1, 4 to 4, 2 to 2).forEach { (bead, to) -> vm.play(bead, to) }
+        vm.send(GameIntent.Back)
+        runCurrent()
+        assertEquals(GameEffect.Exit, effects.last())
+    }
+
+    @Test
+    fun `a two-player win counts in the series but not in the stats`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        listOf(0 to 0, 3 to 3, 1 to 1, 4 to 4, 2 to 2).forEach { (bead, to) -> vm.play(bead, to) }
+        assertEquals(1, vm.state.value.series[Player.One])
+        assertFalse(vm.state.value.resultShown)
+        advanceTimeBy(2_000)
+        assertTrue(vm.state.value.resultShown)
+        assertEquals(Stats(), stats.stats.value)
+        vm.send(GameIntent.Restart)
+        assertEquals("the score stays for the next game", 1, vm.state.value.series[Player.One])
+        assertFalse(vm.state.value.resultShown)
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        assertEquals("a new start clears it", 0, vm.state.value.series[Player.One])
+    }
+
+    @Test
+    fun `both players get a full counter each turn, the cpu too`() = test(Settings(timer = 10)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        advanceTimeBy(3_050)
+        assertEquals(7_000, vm.clock.value)
+        vm.play(0, 4)
+        assertEquals(10_000, vm.clock.value)
+        advanceTimeBy(450)
+        assertTrue(vm.state.value.match.isCpuTurn)
+        assertEquals(9_600, vm.clock.value)
+        while (vm.state.value.match.isCpuTurn) advanceTimeBy(10)
+        assertTrue(vm.clock.value!! >= 9_900)
+        assertFalse(vm.state.value.timeUp)
+    }
+
+    @Test
+    fun `without a timer nothing is played for anyone`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        advanceTimeBy(120_000)
+        assertNull(vm.clock.value)
+        assertEquals(0, vm.state.value.match.moves)
+    }
+
+    @Test
+    fun `undo while the cpu thinks stops its move`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu))
+        assertFalse(vm.state.value.canUndo)
+        vm.play(0, 4)
+        vm.send(GameIntent.Undo)
+        advanceTimeBy(5_000)
+        assertEquals(0, vm.state.value.match.moves)
+        assertNull("nothing to continue", games.saved.value)
+        vm.play(0, 0)
+        advanceTimeBy(1_500)
+        assertEquals(2, vm.state.value.match.moves)
+        vm.send(GameIntent.Undo)
+        assertEquals(0, vm.state.value.match.moves)
+    }
+
+    @Test
+    fun `a game left halfway can be continued, a finished one can't`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        listOf(0 to 0, 3 to 3, 1 to 1, 4 to 4).forEach { (bead, to) -> vm.play(bead, to) }
+        vm.send(GameIntent.Leave)
+        runCurrent()
+        val saved = games.saved.value!!
+        vm.send(GameIntent.Start(Mode.VsCpu))
+        vm.send(GameIntent.Continue(saved))
+        assertEquals(4, vm.state.value.match.moves)
+        vm.play(2, 2)
+        runCurrent()
+        assertTrue(vm.state.value.match.isOver)
+        assertNull(games.saved.value)
+    }
+
+    @Test
+    fun `the review steps through a finished game and back closes it`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        vm.send(GameIntent.OpenReview)
+        runCurrent()
+        assertNull("not before the end", vm.state.value.review)
+        listOf(0 to 0, 3 to 4, 1 to 1, 4 to 8, 2 to 2).forEach { (bead, to) -> vm.play(bead, to) }
+        advanceTimeBy(2_000)
+        vm.send(GameIntent.OpenReview)
+        runCurrent()
+        assertEquals(0, vm.state.value.review!!.match.moves)
+        vm.send(GameIntent.StepReview(-1))
+        repeat(4) { vm.send(GameIntent.StepReview(1)) }
+        assertEquals(2, vm.state.value.review!!.move!!.better!!.to)
+        repeat(4) { vm.send(GameIntent.StepReview(1)) }
+        assertEquals(vm.state.value.match, vm.state.value.review!!.match)
+        vm.send(GameIntent.Back)
+        assertNull(vm.state.value.review)
+        assertTrue(vm.state.value.active)
+    }
+
+    /** The best move for player one, then the CPU's answer */
+    private fun TestScope.playBest(vm: GameViewModel) {
+        vm.send(GameIntent.Play(Cpu.best(vm.state.value.match, Player.One)))
+        advanceTimeBy(1_500)
+    }
+
+    @Test
+    fun `a perfect game beats the hard cpu and counts`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        while (!vm.state.value.match.isOver) playBest(vm)
+        assertEquals(Stats(1, mapOf(Level.Hard to 1), 1, 1), stats.stats.value)
+        assertEquals("the result card reads the new streak", 1, vm.state.value.stats.streak)
+    }
+
+    private fun TestScope.askHint(vm: GameViewModel): Move? {
+        vm.send(GameIntent.ShowHint)
+        runCurrent()
+        return vm.state.value.hint
+    }
+
+    @Test
+    fun `a hint comes back after three turns`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        assertEquals(0, vm.state.value.hintWait)
+        assertNotNull(askHint(vm))
+        for (wait in 3 downTo 1) {
+            assertEquals(wait, vm.state.value.hintWait)
+            playBest(vm)
+            if (wait > 1) assertNull(askHint(vm))
+        }
+        assertEquals(0, vm.state.value.hintWait)
+        assertNotNull(askHint(vm))
+    }
+
+    @Test
+    fun `undo, or leaving and continuing, doesn't bring the hint back`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        playBest(vm)
+        assertNotNull(askHint(vm))
+        repeat(4) {
+            playBest(vm)
+            vm.send(GameIntent.Undo)
+        }
+        assertEquals(3, vm.state.value.hintWait)
+        assertNull(askHint(vm))
+        vm.send(GameIntent.Leave)
+        runCurrent()
+        val saved = games.saved.value!!
+        vm.send(GameIntent.Start(Mode.VsCpu))
+        assertEquals("a new game has its hint", 0, vm.state.value.hintWait)
+        vm.send(GameIntent.Continue(saved))
+        assertEquals(3, vm.state.value.hintWait)
+    }
+}

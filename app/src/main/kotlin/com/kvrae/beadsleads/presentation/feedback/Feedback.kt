@@ -1,0 +1,43 @@
+package com.kvrae.beadsleads.presentation.feedback
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
+import com.kvrae.beadsleads.domain.model.Settings
+
+/** Moments with a sound or a vibration */
+enum class Cue { Click, Drop, Fail, Tick, GameOver }
+
+/** Gives a cue, if sound or vibration is on. Every button uses it to click. */
+val LocalFeedback = staticCompositionLocalOf<(Cue) -> Unit> { {} }
+
+/** Plays sounds and vibrations as set in Settings */
+@Composable
+fun rememberFeedback(settings: Settings): (Cue) -> Unit {
+    val context = LocalContext.current
+    val haptics by rememberUpdatedState(LocalHapticFeedback.current)
+    val current by rememberUpdatedState(settings)
+    val sfx = remember { Sfx(context) }
+    DisposableEffect(Unit) { onDispose(sfx::release) }
+    return remember {
+        { cue ->
+            if (current.sound) sfx.play(cue)
+            if (current.vibration) {
+                haptics.performHapticFeedback(
+                    when (cue) {
+                        Cue.Click, Cue.Tick -> HapticFeedbackType.ContextClick
+                        Cue.Drop -> HapticFeedbackType.Confirm
+                        Cue.Fail -> HapticFeedbackType.Reject
+                        Cue.GameOver -> HapticFeedbackType.LongPress
+                    },
+                )
+            }
+        }
+    }
+}

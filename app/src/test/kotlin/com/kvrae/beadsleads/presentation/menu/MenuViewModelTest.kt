@@ -1,0 +1,95 @@
+package com.kvrae.beadsleads.presentation.menu
+
+import com.kvrae.beadsleads.domain.game.Level
+import com.kvrae.beadsleads.domain.game.Match
+import com.kvrae.beadsleads.domain.game.Mode
+import com.kvrae.beadsleads.domain.game.Move
+import com.kvrae.beadsleads.domain.model.Background
+import com.kvrae.beadsleads.domain.model.BeadColors
+import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.SavedGame
+import com.kvrae.beadsleads.domain.model.Series
+import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.presentation.FakeGames
+import com.kvrae.beadsleads.presentation.FakeSettings
+import com.kvrae.beadsleads.presentation.FakeStats
+import com.kvrae.beadsleads.presentation.MainDispatcherRule
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+
+@OptIn(ExperimentalCoroutinesApi::class)
+class MenuViewModelTest {
+    @get:Rule
+    val main = MainDispatcherRule()
+
+    private val settings = FakeSettings()
+    private val stats = FakeStats(Stats(played = 3))
+    private val games = FakeGames()
+    private val vm by lazy { MenuViewModel(settings, stats, games) }
+
+    @Test
+    fun `back goes from the levels to the modes to the menu`() {
+        vm.send(MenuIntent.Open(MenuPanel.Level))
+        vm.send(MenuIntent.Back)
+        assertEquals(MenuPanel.Modes, vm.state.value.panel)
+        vm.send(MenuIntent.Back)
+        assertEquals(MenuPanel.Main, vm.state.value.panel)
+    }
+
+    @Test
+    fun `quick changes to different settings all count`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.SetSound(false))
+        vm.send(MenuIntent.SetVibration(false))
+        vm.send(MenuIntent.SetLanguage(Language.French))
+        vm.send(MenuIntent.SetTimer(30))
+        vm.send(MenuIntent.SetBeadColors(BeadColors.Lemon))
+        vm.send(MenuIntent.SetBackground(Background.Garden))
+        runCurrent()
+        val expected = Settings(sound = false, vibration = false, BeadColors.Lemon, Background.Garden, timer = 30, language = Language.French)
+        assertEquals(expected, settings.settings.value)
+        assertEquals(expected, vm.state.value.settings)
+    }
+
+    @Test
+    fun `the settings open on the tab last used`() {
+        vm.send(MenuIntent.Open(MenuPanel.Settings))
+        assertEquals(SettingsTab.General, vm.state.value.tab)
+        vm.send(MenuIntent.ShowTab(SettingsTab.Look))
+        vm.send(MenuIntent.Back)
+        assertEquals("a tab is not a step for Back", MenuPanel.Main, vm.state.value.panel)
+        vm.send(MenuIntent.Open(MenuPanel.Settings))
+        assertEquals(SettingsTab.Look, vm.state.value.tab)
+    }
+
+    @Test
+    fun `stats can be reset`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Stats))
+        runCurrent()
+        assertEquals(3, vm.state.value.stats.played)
+        vm.send(MenuIntent.ResetStats)
+        runCurrent()
+        assertEquals(Stats(), vm.state.value.stats)
+    }
+
+    @Test
+    fun `continue needs an unfinished game`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Continue)
+        val game = SavedGame(Match(Mode.VsCpu).play(Move(0, 4)), Series(1, 0))
+        games.save(game)
+        runCurrent()
+        vm.send(MenuIntent.Continue)
+        assertEquals(MenuEffect.ContinueGame(game), vm.effects.first())
+    }
+
+    @Test
+    fun `play asks for the game`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Play(Mode.VsCpu, Level.Hard))
+        assertEquals(MenuEffect.StartGame(Mode.VsCpu, Level.Hard), vm.effects.first())
+    }
+}

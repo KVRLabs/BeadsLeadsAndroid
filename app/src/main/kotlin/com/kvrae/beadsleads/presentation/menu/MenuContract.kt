@@ -1,0 +1,47 @@
+package com.kvrae.beadsleads.presentation.menu
+
+import com.kvrae.beadsleads.domain.game.Level
+import com.kvrae.beadsleads.domain.game.Mode
+import com.kvrae.beadsleads.domain.model.Background
+import com.kvrae.beadsleads.domain.model.BeadColors
+import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.SavedGame
+import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.Stats
+
+enum class MenuPanel { Main, Modes, Level, Settings, Stats }
+enum class SettingsTab { General, Sound, Look }
+
+/** Where Back goes from each panel */
+val MenuPanel.parent get() = if (this == MenuPanel.Level) MenuPanel.Modes else MenuPanel.Main
+
+data class MenuState(
+    val panel: MenuPanel = MenuPanel.Main,
+    val tab: SettingsTab = SettingsTab.General,
+    val settings: Settings = Settings(),
+    val stats: Stats = Stats(),
+    /** The game to continue, if one was left unfinished */
+    val unfinished: SavedGame? = null,
+)
+
+sealed interface MenuIntent {
+    data class Open(val panel: MenuPanel) : MenuIntent
+    data object Back : MenuIntent
+    data class ShowTab(val tab: SettingsTab) : MenuIntent
+    data class Play(val mode: Mode, val level: Level = Level.Normal) : MenuIntent
+    data object Continue : MenuIntent
+    data object Learn : MenuIntent
+    data class SetSound(val on: Boolean) : MenuIntent
+    data class SetVibration(val on: Boolean) : MenuIntent
+    data class SetLanguage(val language: Language) : MenuIntent
+    data class SetTimer(val seconds: Int) : MenuIntent
+    data class SetBeadColors(val colors: BeadColors) : MenuIntent
+    data class SetBackground(val background: Background) : MenuIntent
+    data object ResetStats : MenuIntent
+}
+
+sealed interface MenuEffect {
+    data class StartGame(val mode: Mode, val level: Level) : MenuEffect
+    data object Learn : MenuEffect
+    data class ContinueGame(val game: SavedGame) : MenuEffect
+}
