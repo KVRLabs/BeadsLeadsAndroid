@@ -83,6 +83,10 @@
     <string name="lesson_win_task">You are one slide away from three in a line. Can you see it?</string>
     <string name="lesson_win_missed">Not that one. Look at the diagonal from the top left corner.</string>
     <string name="lesson_win_done">Three in a row, a column or a diagonal wins.</string>
+    <string name="lesson_power">Use a power</string>
+    <string name="lesson_power_task">Arcade games have powers. No slide can stop their line now, so tap a power first.</string>
+    <string name="lesson_power_missed">They could still win. Tap the rocket, then move a bead to the top right corner.</string>
+    <string name="lesson_power_done">Each power works once a game, and can\'t finish a line.</string>
     <string name="well_done">WELL DONE!</string>
     <string name="show_me">SHOW ME</string>
     <string name="next">NEXT</string>
@@ -91,6 +95,7 @@
     <string name="tip_draw">The same position three times is a draw.</string>
     <string name="tip_help">Stuck? Take a move back, or use a hint against the CPU. Each one needs a few turns before the next.</string>
     <string name="tip_tap">You can also tap a bead, then tap a point.</string>
+    <string name="tip_level">Winning too easily? Raise the CPU\'s level from the pause menu or after a game.</string>
     <string name="again">AGAIN</string>
 
     <string name="pause">Pause</string>

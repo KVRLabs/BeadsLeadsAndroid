@@ -55,19 +55,26 @@ private val Lesson.title get() = when (this) {
     Lesson.Slide -> R.string.lesson_slide
     Lesson.Block -> R.string.lesson_block
     Lesson.Win -> R.string.lesson_win
+    Lesson.UsePower -> R.string.lesson_power
 }
 private val Lesson.task get() = when (this) {
     Lesson.Place -> R.string.lesson_place_task
     Lesson.Slide -> R.string.lesson_slide_task
     Lesson.Block -> R.string.lesson_block_task
     Lesson.Win -> R.string.lesson_win_task
+    Lesson.UsePower -> R.string.lesson_power_task
 }
-private val Lesson.missed get() = if (this == Lesson.Block) R.string.lesson_block_missed else R.string.lesson_win_missed
+private val Lesson.missed get() = when (this) {
+    Lesson.Block -> R.string.lesson_block_missed
+    Lesson.UsePower -> R.string.lesson_power_missed
+    else -> R.string.lesson_win_missed
+}
 private val Lesson.praise get() = when (this) {
     Lesson.Place -> R.string.lesson_place_done
     Lesson.Slide -> R.string.lesson_slide_done
     Lesson.Block -> R.string.lesson_block_done
     Lesson.Win -> R.string.lesson_win_done
+    Lesson.UsePower -> R.string.lesson_power_done
 }
 
 @Composable
@@ -159,7 +166,7 @@ private fun Action(state: TutorialState, send: (TutorialIntent) -> Unit) = Box(M
 private fun Finished(send: (TutorialIntent) -> Unit) = Overlay {
     CandyPanel(stringResource(R.string.ready), tone = Tone.Green, width = 350.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(R.string.tip_timer, R.string.tip_draw, R.string.tip_help, R.string.tip_tap).forEachIndexed { i, tip ->
+            listOf(R.string.tip_timer, R.string.tip_draw, R.string.tip_help, R.string.tip_tap, R.string.tip_level).forEachIndexed { i, tip ->
                 Row(Modifier.enter(i + 1), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Box(Modifier.size(14.dp).outlined(Candy.Yellow, 99.dp, 3.dp))
                     Note(stringResource(tip), Modifier.weight(1f), TextAlign.Start, Candy.Ink)
@@ -167,8 +174,8 @@ private fun Finished(send: (TutorialIntent) -> Unit) = Overlay {
             }
         }
         VSpace(18.dp)
-        CandyButton(stringResource(R.string.play_game), { send(TutorialIntent.PlayGame) }, Modifier.fillMaxWidth().enter(5), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
+        CandyButton(stringResource(R.string.play_game), { send(TutorialIntent.PlayGame) }, Modifier.fillMaxWidth().enter(6), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
         VSpace(12.dp)
-        CandyButton(stringResource(R.string.again), { send(TutorialIntent.Start) }, Modifier.enter(6), Tone.Cream, ButtonSize.Small, Icons.Rounded.Replay)
+        CandyButton(stringResource(R.string.again), { send(TutorialIntent.Start) }, Modifier.enter(7), Tone.Cream, ButtonSize.Small, Icons.Rounded.Replay)
     }
 }

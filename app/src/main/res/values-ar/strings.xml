@@ -74,6 +74,10 @@
     <string name="lesson_win_task">نقلة واحدة وتصطف خرزاتك الثلاث. هل تراها؟</string>
     <string name="lesson_win_missed">ليست هذه. انظر إلى القطر الذي يبدأ من الزاوية العليا اليسرى.</string>
     <string name="lesson_win_done">ثلاث خرزات في صف أو عمود أو قطر تعني الفوز.</string>
+    <string name="lesson_power">استعمل قدرة</string>
+    <string name="lesson_power_task">في الأركيد قدرات خاصة. لا نقلة توقف خطه الآن، فالمس قدرة أولًا.</string>
+    <string name="lesson_power_missed">ما زال يمكنه الفوز. المس الصاروخ، ثم انقل خرزة إلى الزاوية العليا اليمنى.</string>
+    <string name="lesson_power_done">تعمل كل قدرة مرة واحدة في المباراة، ولا تكمل خطًا.</string>
     <string name="well_done">أحسنت!</string>
     <string name="show_me">أرني</string>
     <string name="next">التالي</string>
@@ -82,6 +86,7 @@
     <string name="tip_draw">تكرار الوضعية نفسها ثلاث مرات يعني التعادل.</string>
     <string name="tip_help">هل احترت؟ تراجع عن نقلة، أو اطلب تلميحًا ضد الحاسوب. كل منهما يعود بعد بضعة أدوار.</string>
     <string name="tip_tap">يمكنك أيضًا لمس خرزة ثم لمس نقطة.</string>
+    <string name="tip_level">الفوز سهل؟ ارفع مستوى الحاسوب عند الإيقاف المؤقت أو بعد المباراة.</string>
     <string name="again">أعد الشرح</string>
     <string name="pause">إيقاف مؤقت</string>
     <string name="undo">التراجع عن آخر نقلة</string>

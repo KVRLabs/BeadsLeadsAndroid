@@ -44,14 +44,19 @@ internal fun GuidedBoard(match: Match, hint: Move?, settings: Settings, onPlay: 
     }
 }
 
-/** A fingertip that presses the bead, drags it along and lets go, over and over */
+/** A fingertip that presses the bead, drags it along and lets go, over and over. With a power, it taps that first. */
 @Composable
 private fun Finger(stage: Stage, match: Match, move: Move) {
-    val time by rememberInfiniteTransition(label = "finger").animateFloat(0f, 1f, infiniteRepeatable(tween(2000, easing = LinearEasing)), label = "time")
+    val time by rememberInfiniteTransition(label = "finger").animateFloat(0f, 1f, infiniteRepeatable(tween(if (move.power == null) 2000 else 3200, easing = LinearEasing)), label = "time")
     Canvas(Modifier.fillMaxSize()) {
-        val path = FastOutSlowInEasing.transform(((time - 0.2f) / 0.5f).coerceIn(0f, 1f))
+        val start = if (move.power == null) 0.2f else 0.5f
+        val path = FastOutSlowInEasing.transform(((time - start) / (0.7f - start)).coerceIn(0f, 1f))
         val alpha = minOf(time / 0.15f, (1 - time) / 0.2f, 1f).coerceAtLeast(0f)
-        val at = lerp(stage.rest(match.beads, move.bead), stage.point(move.to), path)
+        val bead = stage.rest(match.beads, move.bead)
+        val at = move.power?.takeIf { time < 0.5f }?.let { power ->
+            // On the power's button, then over to the bead
+            lerp(stage.tray(move.player)[power.ordinal], bead, FastOutSlowInEasing.transform(((time - 0.25f) / 0.2f).coerceIn(0f, 1f)))
+        } ?: lerp(bead, stage.point(move.to), path)
         val r = stage.bead * 0.3f
         drawCircle(Candy.Ink, r, at, alpha * 0.85f)
         drawCircle(Color.White, r - 3.dp.toPx(), at, alpha * 0.9f)
