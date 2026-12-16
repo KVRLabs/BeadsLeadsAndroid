@@ -1,11 +1,14 @@
 package com.kvrae.beadsleads.presentation.game
 
+import com.kvrae.beadsleads.domain.game.Arcade
 import com.kvrae.beadsleads.domain.game.Cpu
 import com.kvrae.beadsleads.domain.game.Level
+import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.game.Power
+import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
@@ -173,6 +176,34 @@ class GameViewModelTest {
         vm.play(0, 0)
         vm.send(GameIntent.Restart)
         assertEquals(Series(target = 3), vm.state.value.series)
+    }
+
+    @Test
+    fun `levelling up starts a new game one level higher, from zero`() = test(Settings(timer = 0)) { vm ->
+        val left = Match(Mode.VsCpu, Level.Easy, first = Player.One, arcade = Arcade())
+        vm.send(GameIntent.Continue(SavedGame(left, Series(one = 2, target = 3))))
+        vm.play(0, 4)
+        vm.send(GameIntent.Pause)
+        vm.send(GameIntent.LevelUp)
+        with(vm.state.value) {
+            assertEquals(Level.Normal, match.level)
+            assertEquals(0, match.moves)
+            assertTrue("still the arcade mode", match.isArcade)
+            assertEquals(Series(target = 3), series)
+            assertFalse(paused)
+        }
+        advanceTimeBy(5_000)
+        assertEquals("the old game's cpu move must not land here", 0, vm.state.value.match.moves)
+    }
+
+    @Test
+    fun `there is no level above hard, nor against a person`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        vm.play(0, 4)
+        vm.send(GameIntent.LevelUp)
+        assertEquals(1, vm.state.value.match.moves)
+        vm.send(GameIntent.Start(Mode.VsPlayer))
+        assertNull(vm.state.value.harder)
     }
 
     @Test

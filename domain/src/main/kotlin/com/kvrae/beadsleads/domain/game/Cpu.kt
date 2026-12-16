@@ -2,7 +2,12 @@ package com.kvrae.beadsleads.domain.game
 
 import kotlin.random.Random
 
-enum class Level { Easy, Normal, Hard }
+enum class Level {
+    Easy, Normal, Hard;
+
+    /** The next level up, null on the last one */
+    val harder get() = entries.getOrNull(ordinal + 1)
+}
 
 /** Picks moves from the solved game, with mistakes on the easier levels */
 object Cpu {

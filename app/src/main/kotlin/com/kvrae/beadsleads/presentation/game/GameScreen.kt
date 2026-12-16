@@ -123,7 +123,7 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
                 Board(shown ?: state, clock, send, stage)
             }
         }
-        if (state.paused) PauseMenu(state.series.target > 0, send)
+        if (state.paused) PauseMenu(state.series.target > 0, state.harder, send)
         if (state.resultShown && state.review == null) ResultCard(state, send)
     }
 }

@@ -91,6 +91,7 @@
     <string name="pause_menu">PAUSE</string>
     <string name="resume">REPRENDRE</string>
     <string name="restart">RECOMMENCER</string>
+    <string name="level_up">PASSER EN %1$s</string>
     <string name="main_menu">MENU PRINCIPAL</string>
     <string name="player_1">Joueur 1</string>
     <string name="player_2">Joueur 2</string>

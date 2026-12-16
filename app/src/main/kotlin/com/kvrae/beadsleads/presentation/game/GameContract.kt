@@ -49,6 +49,9 @@ data class GameState(
 
     private fun turnsUntil(moves: Int) = ((moves - match.moves + 1) / 2).coerceAtLeast(0)
 
+    /** The level to offer next, null against a person and on the hardest one */
+    val harder get() = match.level.harder.takeIf { match.mode == Mode.VsCpu }
+
     val canUndo get() = settings.undo && undoWait == 0 && active && !paused && match.undo() != null
 }
 
@@ -68,6 +71,9 @@ sealed interface GameIntent {
 
     /** Another game like this one, keeping the score. Starts the match again when it is over or the game isn't. */
     data object Restart : GameIntent
+
+    /** A new game one level up, with the score back at zero: wins on two levels don't add up */
+    data object LevelUp : GameIntent
 
     /** A person's move. Illegal moves are ignored. */
     data class Play(val move: Move) : GameIntent
