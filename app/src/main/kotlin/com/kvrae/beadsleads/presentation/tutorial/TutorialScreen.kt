@@ -55,18 +55,24 @@ private val Lesson.title get() = when (this) {
     Lesson.Slide -> R.string.lesson_slide
     Lesson.Block -> R.string.lesson_block
     Lesson.Win -> R.string.lesson_win
-    Lesson.UsePower -> R.string.lesson_power
+    Lesson.Jump -> R.string.lesson_jump
+    Lesson.Freeze -> R.string.lesson_freeze
+    Lesson.Swap -> R.string.lesson_swap
 }
 private val Lesson.task get() = when (this) {
     Lesson.Place -> R.string.lesson_place_task
     Lesson.Slide -> R.string.lesson_slide_task
     Lesson.Block -> R.string.lesson_block_task
     Lesson.Win -> R.string.lesson_win_task
-    Lesson.UsePower -> R.string.lesson_power_task
+    Lesson.Jump -> R.string.lesson_jump_task
+    Lesson.Freeze -> R.string.lesson_freeze_task
+    Lesson.Swap -> R.string.lesson_swap_task
 }
 private val Lesson.missed get() = when (this) {
     Lesson.Block -> R.string.lesson_block_missed
-    Lesson.UsePower -> R.string.lesson_power_missed
+    Lesson.Jump -> R.string.lesson_jump_missed
+    Lesson.Freeze -> R.string.lesson_freeze_missed
+    Lesson.Swap -> R.string.lesson_swap_missed
     else -> R.string.lesson_win_missed
 }
 private val Lesson.praise get() = when (this) {
@@ -74,7 +80,9 @@ private val Lesson.praise get() = when (this) {
     Lesson.Slide -> R.string.lesson_slide_done
     Lesson.Block -> R.string.lesson_block_done
     Lesson.Win -> R.string.lesson_win_done
-    Lesson.UsePower -> R.string.lesson_power_done
+    Lesson.Jump -> R.string.lesson_jump_done
+    Lesson.Freeze -> R.string.lesson_freeze_done
+    Lesson.Swap -> R.string.lesson_swap_done
 }
 
 @Composable

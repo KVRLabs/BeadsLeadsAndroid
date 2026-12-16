@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kvrae.beadsleads.domain.game.Mode
@@ -33,8 +34,8 @@ class GameScreenTest {
 
     private val stats = FakeStats()
 
-    /** Two players and no timer, so nothing moves unless the test does it */
-    private fun start() {
+    /** No timer, and two players unless a test needs the CPU, so nothing moves unless the test does it */
+    private fun start(mode: Mode = Mode.VsPlayer) {
         val vm = GameViewModel(
             FakeSettings(Settings(timer = 0)), stats, FakeGames(), CpuPlayer(), RecordResult(stats), ReviewGame(),
             UnlockAchievements(stats, FakePuzzles(), FakeAchievements()),
@@ -43,7 +44,7 @@ class GameScreenTest {
             val state by vm.state.collectAsStateWithLifecycle()
             GameScreen(state, vm.clock, vm::send)
         }
-        compose.runOnIdle { vm.send(GameIntent.Start(Mode.VsPlayer)) }
+        compose.runOnIdle { vm.send(GameIntent.Start(mode)) }
     }
 
     private fun bead(player: Int, number: Int) = compose.onNodeWithContentDescription("Player $player, bead $number")
@@ -58,5 +59,19 @@ class GameScreenTest {
         point(5).performClick()
 
         bead(1, 1).assert(hasStateDescription("On point 5"))
+    }
+
+    @Test
+    fun `restart offers the levels, and starts on the one tapped`() {
+        start(Mode.VsCpu)
+        compose.onNodeWithContentDescription("Pause").performClick()
+        compose.onNodeWithText("RESTART").performClick()
+        compose.onNodeWithText("CPU LEVEL").assertExists()
+
+        // The only HARD on screen until then is the button
+        compose.onNodeWithText("HARD").performClick()
+
+        compose.onNodeWithText("CPU LEVEL").assertDoesNotExist()
+        compose.onNodeWithText("HARD").assertExists()
     }
 }
