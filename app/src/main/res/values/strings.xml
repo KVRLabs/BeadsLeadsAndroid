@@ -101,6 +101,7 @@
     <string name="pause_menu">PAUSED</string>
     <string name="resume">RESUME</string>
     <string name="restart">RESTART</string>
+    <string name="level_up">LEVEL UP: %1$s</string>
     <string name="main_menu">MAIN MENU</string>
 
     <string name="player_1">Player 1</string>

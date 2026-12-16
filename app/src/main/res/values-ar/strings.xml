@@ -91,6 +91,7 @@
     <string name="pause_menu">متوقفة</string>
     <string name="resume">استئناف</string>
     <string name="restart">من جديد</string>
+    <string name="level_up">ارفع المستوى: %1$s</string>
     <string name="main_menu">القائمة الرئيسية</string>
     <string name="player_1">اللاعب 1</string>
     <string name="player_2">اللاعب 2</string>

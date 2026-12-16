@@ -68,6 +68,11 @@ class GameViewModel(
                 reduce { copy(hintReadyAt = 0, undoReadyAt = 0, series = if (newMatch) Series(target = series.target) else series) }
                 begin(match)
             }
+            GameIntent.LevelUp -> if (now.active) now.harder?.let { level ->
+                val match = now.match
+                reduce { copy(series = Series(target = series.target), hintReadyAt = 0, undoReadyAt = 0) }
+                begin(newMatch(match.mode, level, match.first, match.isArcade))
+            }
             is GameIntent.Play -> if (now.canPlay && now.match.canPlay(intent.move)) commit(intent.move)
             GameIntent.Undo -> undo()
             GameIntent.ShowHint -> showHint()
