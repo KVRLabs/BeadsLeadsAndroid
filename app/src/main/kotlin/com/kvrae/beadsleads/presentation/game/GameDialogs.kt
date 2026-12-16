@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
@@ -33,7 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
-import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.presentation.components.BeadDot
@@ -42,12 +41,14 @@ import com.kvrae.beadsleads.presentation.components.CandyButton
 import com.kvrae.beadsleads.presentation.components.CandyPanel
 import com.kvrae.beadsleads.presentation.components.Halves
 import com.kvrae.beadsleads.presentation.components.Label
+import com.kvrae.beadsleads.presentation.components.LevelButtons
 import com.kvrae.beadsleads.presentation.components.LocalWide
 import com.kvrae.beadsleads.presentation.components.Note
 import com.kvrae.beadsleads.presentation.components.Overlay
 import com.kvrae.beadsleads.presentation.components.RoundButton
 import com.kvrae.beadsleads.presentation.components.Trophy
 import com.kvrae.beadsleads.presentation.components.UnlockedLook
+import com.kvrae.beadsleads.presentation.components.VSpace
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
 import com.kvrae.beadsleads.presentation.components.rays
@@ -57,21 +58,25 @@ import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
 
 @Composable
-internal fun PauseMenu(isMatch: Boolean, harder: Level?, send: (GameIntent) -> Unit) = Overlay {
+internal fun PauseMenu(isMatch: Boolean, send: (GameIntent) -> Unit) = Overlay {
     CandyPanel(stringResource(R.string.pause_menu), tone = Tone.Blue, width = 310.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CandyButton(stringResource(R.string.resume), { send(GameIntent.Resume) }, Modifier.fillMaxWidth().enter(1), icon = Icons.Rounded.PlayArrow)
             CandyButton(stringResource(if (isMatch) R.string.restart_match else R.string.restart), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(2), Tone.Yellow, icon = Icons.Rounded.Replay)
-            if (harder != null) LevelUpButton(harder, Modifier.fillMaxWidth().enter(3), send)
-            CandyButton(stringResource(R.string.main_menu), { send(GameIntent.Leave) }, Modifier.fillMaxWidth().enter(4), Tone.Cream, ButtonSize.Small, Icons.Rounded.Home)
+            CandyButton(stringResource(R.string.main_menu), { send(GameIntent.Leave) }, Modifier.fillMaxWidth().enter(3), Tone.Cream, ButtonSize.Small, Icons.Rounded.Home)
         }
     }
 }
 
-/** Starts a new game on the [harder] level */
+/** The level of the game to restart */
 @Composable
-private fun LevelUpButton(harder: Level, modifier: Modifier, send: (GameIntent) -> Unit) =
-    CandyButton(stringResource(R.string.level_up, stringResource(harder.title)), { send(GameIntent.LevelUp) }, modifier, Tone.Red, ButtonSize.Small, Icons.AutoMirrored.Rounded.TrendingUp)
+internal fun LevelChoice(arcade: Boolean, send: (GameIntent) -> Unit) = Overlay {
+    CandyPanel(stringResource(R.string.cpu_level), tone = Tone.Blue) {
+        LevelButtons(arcade) { send(GameIntent.RestartAt(it)) }
+        VSpace(16.dp)
+        CandyButton(stringResource(R.string.back), { send(GameIntent.Back) }, Modifier.enter(4), Tone.Cream, ButtonSize.Small, Icons.AutoMirrored.Rounded.ArrowBack)
+    }
+}
 
 @Composable
 internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay {
@@ -120,7 +125,6 @@ internal fun ResultCard(state: GameState, send: (GameIntent) -> Unit) = Overlay 
                 }
                 if (series.target > 0 && !matchOver) Note(stringResource(R.string.first_to_wins, series.target), Modifier.enter(3))
                 CandyButton(stringResource(if (series.target == 0) R.string.replay else if (matchOver) R.string.new_match else R.string.next_game), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(4), icon = Icons.Rounded.Replay)
-                state.harder?.let { LevelUpButton(it, Modifier.fillMaxWidth().enter(5), send) }
                 if (!match.isArcade || happy) Row(Modifier.width(220.dp).enter(5), Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
                     if (!match.isArcade) CandyButton(stringResource(R.string.review), { send(GameIntent.OpenReview) }, Modifier.weight(1f), Tone.Blue, ButtonSize.Small, Icons.Rounded.Search)
                     if (happy) {

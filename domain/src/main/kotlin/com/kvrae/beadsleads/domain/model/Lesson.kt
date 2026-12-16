@@ -9,7 +9,7 @@ import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.game.Power
 
 /** The tutorial: positions where player one has one thing to do. [solution] is the move to show. */
-enum class Lesson(beads: Beads, val solution: Move, arcade: Arcade? = null) {
+enum class Lesson(beads: Beads, val solution: Move) {
     /** Any bead, anywhere */
     Place(Beads(), Move(0, 4)),
 
@@ -22,16 +22,25 @@ enum class Lesson(beads: Beads, val solution: Move, arcade: Arcade? = null) {
     /** One slide finishes the diagonal */
     Win(Beads(listOf(0, 4, 7, 2, 3, 5)), Move(2, 8)),
 
-    /** Player two is about to finish the top row, and no slide gets there: it takes a power, any of the three */
-    UsePower(Beads(listOf(3, 6, 7, 0, 1, 4)), Move(2, 2, Power.Jump), Arcade());
+    // One for each power. Player two is about to finish a line, and no slide can stop it.
 
-    val start = Match(Mode.VsCpu, beads = beads, arcade = arcade)
+    /** The top row: a bead has to get to the far corner */
+    Jump(Beads(listOf(3, 6, 7, 0, 1, 4)), Move(2, 2, Power.Jump)),
+
+    /** The right column: only the bead in the center can finish it */
+    Freeze(Beads(listOf(3, 6, 7, 5, 8, 4)), Move(5, 4, Power.Freeze)),
+
+    /** The left column: the bead in the center is the one to take away */
+    Swap(Beads(listOf(1, 2, 8, 0, 3, 4)), Move(0, 4, Power.Swap));
+
+    /** With only the power the lesson is about, if it is about one */
+    val start = Match(Mode.VsCpu, beads = beads, arcade = solution.power?.let { Arcade(one = setOf(it)) })
 
     /** Whether a legal [move] does what the lesson asks */
     fun isSolvedBy(move: Move) = when (this) {
         Place, Slide -> true
         Block -> move.to == solution.to
         Win -> start.play(move).winner == Player.One
-        UsePower -> start.play(move).let { next -> Player.Two.beads.flatMap { next.movesOf(it) }.none(next::finishesLine) }
+        Jump, Freeze, Swap -> start.play(move).let { next -> Player.Two.beads.flatMap { next.movesOf(it) }.none(next::finishesLine) }
     }
 }

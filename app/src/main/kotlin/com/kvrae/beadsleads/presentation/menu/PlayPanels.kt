@@ -35,7 +35,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
-import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.game.Power
@@ -46,13 +45,12 @@ import com.kvrae.beadsleads.presentation.components.CandyButton
 import com.kvrae.beadsleads.presentation.components.CandyPanel
 import com.kvrae.beadsleads.presentation.components.Halves
 import com.kvrae.beadsleads.presentation.components.Label
-import com.kvrae.beadsleads.presentation.components.LevelDots
+import com.kvrae.beadsleads.presentation.components.LevelButtons
 import com.kvrae.beadsleads.presentation.components.LocalWide
 import com.kvrae.beadsleads.presentation.components.Note
 import com.kvrae.beadsleads.presentation.components.VSpace
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
-import com.kvrae.beadsleads.presentation.components.title
 import com.kvrae.beadsleads.presentation.game.icon
 import com.kvrae.beadsleads.presentation.game.text
 import com.kvrae.beadsleads.presentation.game.title
@@ -60,17 +58,6 @@ import com.kvrae.beadsleads.presentation.game.tone
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.LocalFonts
 import com.kvrae.beadsleads.presentation.theme.Tone
-
-private val Level.text get() = when (this) {
-    Level.Easy -> R.string.easy_text
-    Level.Normal -> R.string.normal_text
-    Level.Hard -> R.string.hard_text
-}
-private val Level.tone get() = when (this) {
-    Level.Easy -> Tone.Green
-    Level.Normal -> Tone.Yellow
-    Level.Hard -> Tone.Red
-}
 
 @Composable
 internal fun ModesPanel(send: (MenuIntent) -> Unit) {
@@ -118,15 +105,7 @@ internal fun LevelPanel(settings: Settings, arcade: Boolean, send: (MenuIntent) 
     CandyPanel(stringResource(R.string.cpu_level), tone = Tone.Blue) {
         FirstTo(settings, send)
         VSpace(14.dp)
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Level.entries.forEachIndexed { i, level ->
-                Column(Modifier.enter(i + 1), Arrangement.spacedBy(4.dp)) {
-                    CandyButton(stringResource(level.title), { send(MenuIntent.Play(Mode.VsCpu, level)) }, Modifier.fillMaxWidth(), level.tone) { LevelDots(level) }
-                    // With powers there are too many positions to know
-                    Note(stringResource(if (arcade && level == Level.Hard) R.string.hard_arcade_text else level.text), Modifier.fillMaxWidth())
-                }
-            }
-        }
+        LevelButtons(arcade) { send(MenuIntent.Play(Mode.VsCpu, it)) }
         BackButton(4, send)
     }
 }

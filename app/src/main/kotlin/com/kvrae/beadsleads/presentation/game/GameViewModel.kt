@@ -62,17 +62,9 @@ class GameViewModel(
             }
             // The buttons still take taps while the screen changes: one must not start a game behind the menu
             GameIntent.Restart -> if (now.active) {
-                val match = nextMatch()
-                // Not just the game: one about to be lost would never count
-                val newMatch = now.series.target > 0 && (now.series.winner != null || !now.match.isOver)
-                reduce { copy(hintReadyAt = 0, undoReadyAt = 0, series = if (newMatch) Series(target = series.target) else series) }
-                begin(match)
+                if (now.asksLevel) reduce { copy(choosingLevel = true) } else restart(now.match.level)
             }
-            GameIntent.LevelUp -> if (now.active) now.harder?.let { level ->
-                val match = now.match
-                reduce { copy(series = Series(target = series.target), hintReadyAt = 0, undoReadyAt = 0) }
-                begin(newMatch(match.mode, level, match.first, match.isArcade))
-            }
+            is GameIntent.RestartAt -> if (now.active && now.choosingLevel) restart(intent.level)
             is GameIntent.Play -> if (now.canPlay && now.match.canPlay(intent.move)) commit(intent.move)
             GameIntent.Undo -> undo()
             GameIntent.ShowHint -> showHint()
@@ -85,6 +77,7 @@ class GameViewModel(
             }
             GameIntent.CloseReview -> reduce { copy(review = null) }
             GameIntent.Back -> when {
+                now.choosingLevel -> reduce { copy(choosingLevel = false) }
                 now.review != null -> reduce { copy(review = null) }
                 now.match.isOver -> leave()
                 else -> setPaused(!now.paused)
@@ -101,13 +94,22 @@ class GameViewModel(
         else -> Player.One
     }
 
-    private fun nextMatch() = now.match.let { newMatch(it.mode, it.level, it.first, it.isArcade) }
+    private fun nextMatch(level: Level = now.match.level) = now.match.let { newMatch(it.mode, level, it.first, it.isArcade) }
 
     private fun newMatch(mode: Mode, level: Level, last: Player?, arcade: Boolean) =
         Match(mode, level, first = firstPlayer(mode, last), fairStart = now.settings.fairStart, arcade = if (arcade) Arcade() else null)
 
+    private fun restart(level: Level) {
+        val match = nextMatch(level)
+        // Not just the game: one about to be lost would never count
+        val newMatch = now.series.target > 0 && (now.series.winner != null || !now.match.isOver)
+        val fromZero = newMatch || level != now.match.level
+        reduce { copy(hintReadyAt = 0, undoReadyAt = 0, series = if (fromZero) Series(target = series.target) else series) }
+        begin(match)
+    }
+
     private fun begin(match: Match) {
-        reduce { copy(match = match, active = true, paused = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList()) }
+        reduce { copy(match = match, active = true, paused = false, choosingLevel = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList()) }
         save()
         resetClock()
         proceed()

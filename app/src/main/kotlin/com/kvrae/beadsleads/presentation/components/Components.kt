@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -77,6 +78,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import com.kvrae.beadsleads.R
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.presentation.feedback.Cue
@@ -349,6 +351,29 @@ fun LevelDots(level: Level) {
     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         Level.entries.forEach {
             Box(Modifier.size(13.dp).outlined(if (it <= level) Color.White else Candy.InkSoft, 99.dp, 3.dp))
+        }
+    }
+}
+
+private val Level.text get() = when (this) {
+    Level.Easy -> R.string.easy_text
+    Level.Normal -> R.string.normal_text
+    Level.Hard -> R.string.hard_text
+}
+private val Level.tone get() = when (this) {
+    Level.Easy -> Tone.Green
+    Level.Normal -> Tone.Yellow
+    Level.Hard -> Tone.Red
+}
+
+/** A button for each CPU level, with what it plays like */
+@Composable
+fun LevelButtons(arcade: Boolean, onPick: (Level) -> Unit) = Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+    Level.entries.forEachIndexed { i, level ->
+        Column(Modifier.enter(i + 1), Arrangement.spacedBy(4.dp)) {
+            CandyButton(stringResource(level.title), { onPick(level) }, Modifier.fillMaxWidth(), level.tone) { LevelDots(level) }
+            // With powers there are too many positions to know
+            Note(stringResource(if (arcade && level == Level.Hard) R.string.hard_arcade_text else level.text), Modifier.fillMaxWidth())
         }
     }
 }

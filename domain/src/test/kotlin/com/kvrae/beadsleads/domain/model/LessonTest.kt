@@ -27,12 +27,22 @@ class LessonTest {
     }
 
     @Test
-    fun `the last lesson takes a power, and each of them can do it`() {
-        val start = Lesson.UsePower.start
-        assertTrue("no slide is enough", Player.One.beads.flatMap { start.movesOf(it) }.none(Lesson.UsePower::isSolvedBy))
-        val solved = start.allMoves(Player.One).filter(Lesson.UsePower::isSolvedBy).map { it.power }.toSet()
-        assertEquals(Power.entries.toSet(), solved)
-        assertFalse("the wrong bead frozen", Lesson.UsePower.isSolvedBy(Move(3, 0, Power.Freeze)))
+    fun `there is a lesson for each power, and only that power solves it`() {
+        val lessons = Lesson.entries.filter { it.solution.power != null }
+        assertEquals(Power.entries, lessons.map { it.solution.power })
+        lessons.forEach { lesson ->
+            val solved = lesson.start.allMoves(Player.One).filter(lesson::isSolvedBy)
+            assertEquals("$lesson", setOf(lesson.solution.power), solved.map { it.power }.toSet())
+            assertTrue("$lesson: the line is really coming", Player.Two.beads.any { bead ->
+                lesson.start.beads.movesOf(Player.Two).any { it.bead == bead && lesson.start.finishesLine(it) }
+            })
+        }
+    }
+
+    @Test
+    fun `freezing the wrong bead doesn't stop the line`() {
+        assertTrue(Lesson.Freeze.start.canPlay(Move(3, 5, Power.Freeze)))
+        assertFalse(Lesson.Freeze.isSolvedBy(Move(3, 5, Power.Freeze)))
     }
 
     @Test
