@@ -9,6 +9,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
+import com.kvrae.beadsleads.domain.game.Move
+import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.model.Settings
 
 /** Moments with a sound or a vibration */
@@ -20,6 +22,14 @@ enum class Cue {
 
     /** The powers of an arcade game */
     Jump, Freeze, Swap,
+}
+
+/** How a move sounds */
+val Move.cue get() = when (power) {
+    null -> Cue.Drop
+    Power.Jump -> Cue.Jump
+    Power.Freeze -> Cue.Freeze
+    Power.Swap -> Cue.Swap
 }
 
 /** Gives a cue, if sound or vibration is on. Every button uses it to click. */

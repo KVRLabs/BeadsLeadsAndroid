@@ -7,7 +7,6 @@ import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
-import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.game.Result
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Series
@@ -20,6 +19,7 @@ import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.feedback.Cue
+import com.kvrae.beadsleads.presentation.feedback.cue
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -169,16 +169,7 @@ class GameViewModel(
         val match = now.match.play(move)
         reduce { copy(match = match, hint = null, timeUp = timeUp, series = series.plus(match.winner)) }
         if (timeUp) emit(GameEffect.Feedback(Cue.TimeUp))
-        emit(
-            GameEffect.Feedback(
-                when (move.power) {
-                    null -> Cue.Drop
-                    Power.Jump -> Cue.Jump
-                    Power.Freeze -> Cue.Freeze
-                    Power.Swap -> Cue.Swap
-                },
-            ),
-        )
+        emit(GameEffect.Feedback(move.cue))
         save()
         if (match.isOver) {
             val series = now.series

@@ -19,7 +19,7 @@ This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](h
 - A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, eight bead palettes, six boards and six backgrounds.
 - Leave a game and continue it later, even after closing the app.
 - Review a finished game move by move, with the mistakes marked and the better move shown.
-- Learn by playing: a four-step tutorial on the real board.
+- Learn by playing: a five-step tutorial on the real board, powers included.
 - In English, French and Arabic (right to left), switched in Settings.
 - Works offline. No account, no permissions, nothing collected.
 
