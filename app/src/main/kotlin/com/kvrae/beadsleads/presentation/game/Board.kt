@@ -414,10 +414,12 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val flake = rememberVectorPainter(Icons.Rounded.AcUnit)
 
     Canvas(
-        modifier
+        Modifier
             .zIndex(if (heldAt != null) 2f else 1f)
             .centredOn { heldAt ?: place.value }
             .size(with(LocalDensity.current) { stage.bead.toDp() })
+            // After the place and the size: before them, a screen reader finds an empty bead in the corner
+            .then(modifier)
             .graphicsLayer {
                 val s = squash.value
                 val scale = grow * if (wins) 1 + 0.12f * beat else 1f
