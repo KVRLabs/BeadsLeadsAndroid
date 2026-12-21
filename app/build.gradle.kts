@@ -55,6 +55,9 @@ android {
     // The UI tests run on the JVM with Robolectric, and look words up in the real resources
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        // -PstoreShots renders the store screenshots' screens into store/screenshots/raw: see store/screenshots/README.md
+        val shots = providers.gradleProperty("storeShots").map { rootProject.file("store/screenshots/raw").path }.orElse("")
+        unitTests.all { it.systemProperty("storeShots", shots.get()) }
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"

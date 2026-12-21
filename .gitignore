@@ -10,3 +10,6 @@ local.properties
 *.keystore
 keystore.properties
 _site
+
+# Rendered by StoreShots: make them again, see store/screenshots/README.md
+store/screenshots/raw/
