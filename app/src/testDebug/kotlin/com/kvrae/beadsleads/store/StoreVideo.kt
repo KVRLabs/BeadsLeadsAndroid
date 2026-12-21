@@ -63,6 +63,7 @@ class StoreVideo {
     val compose = createAndroidComposeRule<ComponentActivity>()
 
     private var settings by mutableStateOf(Settings())
+    private var language by mutableStateOf(Language.English)
     private var content by mutableStateOf<@Composable () -> Unit>({})
     private var take by mutableStateOf(0)
 
@@ -91,9 +92,10 @@ class StoreVideo {
         fun done() = folder.resolve("cues.txt").writeText(cues.toString())
     }
 
-    private fun clip(out: File, name: String, looks: Settings, play: Recorder.() -> Unit) {
+    private fun clip(out: File, name: String, looks: Settings, speaks: Language = Language.English, play: Recorder.() -> Unit) {
         val folder = out.resolve(name).apply { deleteRecursively(); mkdirs() }
         settings = looks
+        language = speaks
         content = {}
         take++
         compose.mainClock.advanceTimeBy(100)
@@ -134,7 +136,7 @@ class StoreVideo {
         compose.setContent {
             key(take) {
                 CompositionLocalProvider(LocalInspectionMode provides true, LocalBeads provides settings.beadColors.palette.copy(marks = settings.marks)) {
-                    Localized(Language.English) { content() }
+                    Localized(language) { content() }
                 }
             }
         }
@@ -207,6 +209,89 @@ class StoreVideo {
                 val clock = MutableStateFlow<Int?>(null)
                 val start = placed(Match(Mode.VsPlayer, first = Player.One), Move(0, 0), Move(3, 1), Move(1, 5), Move(4, 2), Move(2, 4), Move(5, 3))
                 game(GameState(start, active = true, series = Series(2, 1), settings = look), clock, Move(1, 8) to 2000, lead = 400 + i * 250, tail = 1100 - i * 250)
+            }
+        }
+
+        // The introduction video's own clips: one game between two people, its beads placed, then slid to a line
+        val placing = listOf(Move(0, 0), Move(3, 1), Move(1, 2), Move(4, 3), Move(2, 4), Move(5, 6))
+        val together = Match(Mode.VsPlayer, first = Player.One)
+        clip(root, "place", classic) {
+            val clock = MutableStateFlow<Int?>(20_000)
+            game(GameState(together, active = true, settings = classic), clock, *placing.map { it to 650 }.toTypedArray(), lead = 500, tail = 300)
+        }
+        clip(root, "slide", classic) {
+            val clock = MutableStateFlow<Int?>(20_000)
+            game(
+                GameState(placed(together, *placing.toTypedArray()), active = true, settings = classic), clock,
+                Move(2, 7) to 750, Move(3, 4) to 750, Move(1, 1) to 750, Move(3, 2) to 750, Move(0, 4) to 1800,
+                lead = 400, tail = 0,
+            )
+        }
+
+        // A hint against the bot: the winning slide lights up, then it's played
+        clip(root, "hint", classic) {
+            val clock = MutableStateFlow<Int?>(20_000)
+            val start = placed(Match(Mode.VsCpu, Level.Normal), Move(0, 0), Move(3, 2), Move(1, 4), Move(4, 3), Move(2, 7), Move(5, 5))
+            var state by mutableStateOf(GameState(start, active = true, series = Series(0, 1), settings = classic))
+            content = { GameScreen(state, clock) {} }
+            hold(800)
+            cue("Click")
+            state = state.copy(hint = Move(2, 8), hintReadyAt = start.moves + 6)
+            hold(1500)
+            val match = state.match.play(Move(2, 8))
+            state = state.copy(match = match, hint = null, series = state.series.plus(match.winner))
+            cue("Drop")
+            hold(400)
+            cue("GameOver")
+            hold(1300)
+        }
+
+        // The clock runs out, and a move is played for the player
+        clip(root, "clock", classic) {
+            val clock = MutableStateFlow<Int?>(5_500)
+            var state by mutableStateOf(GameState(placed(together, *placing.toTypedArray()), active = true, settings = classic))
+            content = { GameScreen(state, clock) {} }
+            for (left in 5_500 downTo 100 step 100) {
+                clock.value = left
+                when (left) {
+                    4_000, 5_000 -> cue("Tick")
+                    1_000, 2_000, 3_000 -> cue("TickLast")
+                }
+                hold(100)
+            }
+            clock.value = 0
+            state = state.copy(match = state.match.play(Move(2, 7)), timeUp = true)
+            cue("TimeUp")
+            clock.value = 20_000
+            hold(1800)
+        }
+
+        // The same game in one look after another
+        val cycle = listOf(
+            classic,
+            classic.copy(background = Background.Night, beadColors = BeadColors.Royal, board = BoardStyle.Ice),
+            classic.copy(background = Background.Ocean, beadColors = BeadColors.Berry, board = BoardStyle.Walnut),
+            classic.copy(background = Background.Aurora, beadColors = BeadColors.Jungle, board = BoardStyle.Mint),
+            classic.copy(background = Background.Volcano, beadColors = BeadColors.Ember, board = BoardStyle.Rose),
+        )
+        clip(root, "looks", classic) {
+            val clock = MutableStateFlow<Int?>(20_000)
+            var state by mutableStateOf(GameState(placed(together, *placing.toTypedArray()), active = true, settings = classic))
+            content = { GameScreen(state, clock) {} }
+            hold(500)
+            for (look in cycle.drop(1)) {
+                settings = look
+                state = state.copy(settings = look)
+                cue("Click")
+                hold(900)
+            }
+        }
+
+        // The main menu in each language
+        for ((speaks, folder) in listOf(Language.English to "en", Language.French to "fr", Language.Arabic to "ar")) {
+            clip(root, "menu-$folder", Settings(), speaks) {
+                content = { MenuScreen(MenuState(), {}) }
+                hold(3000)
             }
         }
 
