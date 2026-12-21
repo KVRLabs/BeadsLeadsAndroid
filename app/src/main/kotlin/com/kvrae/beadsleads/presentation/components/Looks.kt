@@ -32,6 +32,7 @@ import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
+import com.kvrae.beadsleads.domain.model.Challenge
 import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.palette
@@ -100,6 +101,15 @@ val Achievement.task get() = when (this) {
     Achievement.PuzzleWeek -> R.string.puzzle_week_task
     Achievement.PerfectTen -> R.string.perfect_ten_task
     Achievement.FiftyWins -> R.string.fifty_wins_task
+}
+
+val Challenge.task get() = when (this) {
+    Challenge.Galaxy -> R.string.galaxy_task
+    Challenge.Magma -> R.string.magma_task
+    Challenge.Neon -> R.string.neon_task
+    Challenge.Crystal -> R.string.crystal_task
+    Challenge.Fireflies -> R.string.fireflies_task
+    Challenge.Starfall -> R.string.starfall_task
 }
 
 /** A small sample: both beads, or a dot of the board's or the background's colour */

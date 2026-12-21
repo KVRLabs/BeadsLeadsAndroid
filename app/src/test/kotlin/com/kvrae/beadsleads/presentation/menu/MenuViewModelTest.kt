@@ -30,6 +30,7 @@ import com.kvrae.beadsleads.presentation.FakeStats
 import com.kvrae.beadsleads.presentation.MainDispatcherRule
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -118,6 +119,23 @@ class MenuViewModelTest {
         runCurrent()
         assertEquals(ShopNote(BeadColors.Galaxy, ShopNote.Kind.NoAd), vm.state.value.shopNote)
         assertEquals(1, ads.rewarded)
+    }
+
+    @Test
+    fun `without ads, a challenge reached unlocks its look for good`() = runTest(main.dispatcher) {
+        val noAds = MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(main.dispatcher), purchases, adPacing, FakeAds(offered = false), shop) { day }
+        runCurrent()
+        assertFalse(noAds.state.value.canUse(BeadColors.Galaxy))
+        noAds.send(MenuIntent.WatchFor(BeadColors.Galaxy))
+        runCurrent()
+        assertEquals(0, ads.rewarded)
+        stats.stats.update { it.copy(wins = mapOf(Level.Normal to 25)) }
+        runCurrent()
+        assertTrue(noAds.state.value.canUse(BeadColors.Galaxy))
+        stats.stats.value = Stats()
+        runCurrent()
+        assertTrue(noAds.state.value.canUse(BeadColors.Galaxy))
+        assertFalse(noAds.state.value.canUse(BoardStyle.Neon))
     }
 
     @Test

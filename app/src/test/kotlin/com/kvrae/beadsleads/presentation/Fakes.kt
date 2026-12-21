@@ -79,6 +79,7 @@ class FakeShop : ShopRepository {
         watched.update { it + (look to (it[look] ?: 0) + 1) }
         return watched.value.getValue(look)
     }
+    override suspend fun atLeast(look: Look, count: Int) = watched.update { it + (look to maxOf(it[look] ?: 0, count)) }
 }
 
 class FakePurchases(override val available: Boolean = true, var pays: Boolean = true, var owns: Boolean = false) : Purchases {

@@ -214,7 +214,16 @@
     <string name="in_use">Utilisée</string>
     <string name="look_unlocked">Débloquée ! Elle est à toi.</string>
     <string name="no_ad_now">Pas de pub pour l\'instant. Réessaie dans un moment.</string>
-    <string name="shop_no_ads">Les pubs les débloquent dans les versions Google Play et AppGallery du jeu.</string>
+    <string name="challenges">DÉFIS</string>
+    <string name="shop_challenges_note">Des apparences animées introuvables ailleurs. Chacune se gagne avec un défi.</string>
+    <string name="shop_play">À GAGNER EN JOUANT</string>
+    <string name="shop_play_note">Un succès débloque chacune.</string>
+    <string name="galaxy_task">Bats le bot 25 fois.</string>
+    <string name="magma_task">Bats le bot en Difficile 5 fois.</string>
+    <string name="neon_task">Gagne 10 parties en arcade.</string>
+    <string name="crystal_task">Résous 30 puzzles du jour.</string>
+    <string name="fireflies_task">Résous le puzzle du jour 14 jours de suite.</string>
+    <string name="starfall_task">Bats le bot 10 fois de suite.</string>
     <string name="or_task">Ou : %1$s</string>
     <string name="only_in_shop">Seulement dans la boutique</string>
     <string name="first_to">DURÉE</string>

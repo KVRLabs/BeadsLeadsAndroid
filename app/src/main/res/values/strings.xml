@@ -228,7 +228,16 @@
     <string name="in_use">In use</string>
     <string name="look_unlocked">Unlocked! It\'s yours.</string>
     <string name="no_ad_now">No ad right now. Try again in a moment.</string>
-    <string name="shop_no_ads">Ads unlock these in the Google Play and AppGallery versions of the game.</string>
+    <string name="challenges">CHALLENGES</string>
+    <string name="shop_challenges_note">Animated looks you won\'t find anywhere else. Each one is won with a challenge.</string>
+    <string name="shop_play">EARN BY PLAYING</string>
+    <string name="shop_play_note">An achievement unlocks each of these.</string>
+    <string name="galaxy_task">Beat the bot 25 times.</string>
+    <string name="magma_task">Beat the bot on Hard 5 times.</string>
+    <string name="neon_task">Win 10 arcade games.</string>
+    <string name="crystal_task">Solve 30 daily puzzles.</string>
+    <string name="fireflies_task">Solve the daily puzzle 14 days in a row.</string>
+    <string name="starfall_task">Beat the bot 10 times in a row.</string>
     <string name="or_task">Or: %1$s</string>
     <string name="only_in_shop">Only in the shop</string>
     <string name="first_to">LENGTH</string>

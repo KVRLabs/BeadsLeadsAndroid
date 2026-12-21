@@ -217,7 +217,16 @@
     <string name="in_use">مستخدم</string>
     <string name="look_unlocked">فُتح! إنه لك.</string>
     <string name="no_ad_now">لا إعلان الآن. حاول بعد لحظة.</string>
-    <string name="shop_no_ads">الإعلانات تفتحها في نسختي Google Play وAppGallery من اللعبة.</string>
+    <string name="challenges">التحديات</string>
+    <string name="shop_challenges_note">مظاهر متحركة لن تجدها في أي مكان آخر. كل واحد منها يُربح بتحدٍّ.</string>
+    <string name="shop_play">اربحها باللعب</string>
+    <string name="shop_play_note">كل واحد منها يفتحه إنجاز.</string>
+    <string name="galaxy_task">اهزم البوت 25 مرة.</string>
+    <string name="magma_task">اهزم البوت في المستوى الصعب 5 مرات.</string>
+    <string name="neon_task">اربح 10 جولات في وضع الأركيد.</string>
+    <string name="crystal_task">حل 30 لغزًا يوميًا.</string>
+    <string name="fireflies_task">حل لغز اليوم 14 يومًا متتاليًا.</string>
+    <string name="starfall_task">اهزم البوت 10 مرات متتالية.</string>
     <string name="or_task">أو: %1$s</string>
     <string name="only_in_shop">في المتجر فقط</string>
     <string name="first_to">المدة</string>

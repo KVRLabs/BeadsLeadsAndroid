@@ -189,5 +189,9 @@ class DataStoreRepositoriesTest {
         assertEquals(2, shop.addWatched(BoardStyle.Neon))
         shop.addWatched(BeadColors.Galaxy)
         assertEquals(mapOf(BoardStyle.Neon to 2, BeadColors.Galaxy to 1), shop.watched.first())
+        // A challenge reached unlocks it, and never takes ads away
+        shop.atLeast(BeadColors.Galaxy, 4)
+        shop.atLeast(BoardStyle.Neon, 1)
+        assertEquals(mapOf(BoardStyle.Neon to 2, BeadColors.Galaxy to 4), shop.watched.first())
     }
 }

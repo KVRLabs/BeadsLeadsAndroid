@@ -59,6 +59,7 @@ import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.achievement
+import com.kvrae.beadsleads.domain.model.challenge
 import com.kvrae.beadsleads.presentation.components.ButtonSize
 import com.kvrae.beadsleads.presentation.components.CandyButton
 import com.kvrae.beadsleads.presentation.components.CandyPanel
@@ -220,8 +221,11 @@ private fun <T : Look> LookTile(i: Int, label: Int, looks: List<T>, value: T, pe
             asked = it.takeUnless { _ -> state.canUse(it) }
             if (asked == null) onChange(it)
         },
-        // Only the shop has the exclusive ones
-        note = asked?.let { look -> look.achievement?.let { stringResource(R.string.to_unlock, stringResource(it.task)) } ?: stringResource(R.string.only_in_shop) },
+        // The exclusive ones: in the shop, or with a challenge where there are no ads
+        note = asked?.let { look ->
+            val task = look.achievement?.task ?: look.challenge?.takeUnless { state.adsOffered }?.task
+            if (task != null) stringResource(R.string.to_unlock, stringResource(task)) else stringResource(R.string.only_in_shop)
+        },
         perRow = perRow,
         locked = { !state.canUse(it) },
         name = { stringResource(it.title) },

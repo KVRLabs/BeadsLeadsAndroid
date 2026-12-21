@@ -8,6 +8,7 @@ import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
+import com.kvrae.beadsleads.domain.model.Challenge
 import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.adPrice
@@ -22,6 +23,7 @@ import com.kvrae.beadsleads.domain.repository.StatsRepository
 import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** The menu's panels, the settings and the stats */
@@ -52,6 +54,12 @@ class MenuViewModel(
         viewModelScope.launch { ads.pacing.collect { reduce { copy(adFree = it.adFree) } } }
         viewModelScope.launch { shop.watched.collect { reduce { copy(watched = it) } } }
         viewModelScope.launch { rewards.canReward.collect { reduce { copy(adsReady = it) } } }
+        // Without ads, challenges unlock the exclusive looks. Kept once reached, even if the stats are cleared.
+        if (!rewards.offered) viewModelScope.launch {
+            combine(stats.stats, puzzles.progress, ::Pair).collect { (stats, progress) ->
+                Challenge.entries.filter { it.isReached(stats, progress) }.forEach { shop.atLeast(it.look, it.unlocks) }
+            }
+        }
         // Bought before this install, or on another phone: the store remembers
         if (purchases.available) viewModelScope.launch { if (purchases.owned()) setAdFree() }
     }

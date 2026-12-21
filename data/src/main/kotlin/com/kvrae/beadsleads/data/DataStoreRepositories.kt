@@ -283,11 +283,17 @@ internal class DataStoreShopRepository(private val store: DataStore<Preferences>
         count.toIntOrNull()?.let { look to it }
     }.toMap()
 
-    override suspend fun addWatched(look: Look): Int {
+    override suspend fun addWatched(look: Look): Int = change(look) { it + 1 }
+
+    override suspend fun atLeast(look: Look, count: Int) {
+        change(look) { maxOf(it, count) }
+    }
+
+    private suspend fun change(look: Look, change: (Int) -> Int): Int {
         var now = 0
         store.edit { p ->
             val counts = read(p).toMutableMap()
-            now = (counts[look] ?: 0) + 1
+            now = change(counts[look] ?: 0)
             counts[look] = now
             p[watchedKey] = counts.map { (l, n) -> "${l.key}=$n" }.toSet()
         }

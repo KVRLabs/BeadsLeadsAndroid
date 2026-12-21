@@ -1,5 +1,6 @@
 package com.kvrae.beadsleads.domain.model
 
+import com.kvrae.beadsleads.domain.game.Level
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -33,5 +34,16 @@ class ShopTest {
     fun `every look has its own key`() {
         assertEquals(LOOKS.size, LOOKS.map { it.key }.toSet().size)
         assertEquals("BoardStyle.Neon", BoardStyle.Neon.key)
+    }
+
+    @Test
+    fun `each exclusive look has its challenge, which unlocks it as its ads would`() {
+        assertEquals(EXCLUSIVE, Challenge.entries.map { it.look }.toSet())
+        val galaxy = BeadColors.Galaxy.challenge!!
+        assertFalse(galaxy.isReached(Stats(wins = mapOf(Level.Easy to 24)), PuzzleProgress()))
+        assertTrue(galaxy.isReached(Stats(wins = mapOf(Level.Easy to 20, Level.Hard to 5)), PuzzleProgress()))
+        assertEquals(25, galaxy.progress(Stats(wins = mapOf(Level.Easy to 40)), PuzzleProgress()))
+        assertTrue(BeadColors.Galaxy.isUnlocked(emptySet(), mapOf(BeadColors.Galaxy to galaxy.unlocks)))
+        assertNull(BoardStyle.Rose.challenge)
     }
 }

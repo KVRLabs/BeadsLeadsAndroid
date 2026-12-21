@@ -49,6 +49,9 @@ interface ShopRepository {
 
     /** One more ad for [look]. Returns the count now. */
     suspend fun addWatched(look: Look): Int
+
+    /** At least [count] for [look]: unlocked without ads, by a challenge */
+    suspend fun atLeast(look: Look, count: Int)
 }
 
 interface AchievementRepository {

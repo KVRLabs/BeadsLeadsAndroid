@@ -25,6 +25,7 @@ import com.kvrae.beadsleads.R
 import com.kvrae.beadsleads.domain.model.LOOKS
 import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.achievement
+import com.kvrae.beadsleads.domain.model.challenge
 import com.kvrae.beadsleads.domain.model.adPrice
 import com.kvrae.beadsleads.domain.model.isExclusive
 import com.kvrae.beadsleads.presentation.components.ButtonSize
@@ -43,15 +44,18 @@ import com.kvrae.beadsleads.presentation.components.task
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
 
-/** The looks that ads unlock: those only ads unlock first, then those an achievement unlocks too */
+/**
+ * The looks that ads unlock: those only ads unlock first, then those an achievement unlocks too. Without ads, a
+ * challenge unlocks each of the first ones, and an achievement each of the others.
+ */
 @Composable
 internal fun ShopPanel(state: MenuState, send: (MenuIntent) -> Unit) {
     val priced = LOOKS.filter { it.adPrice != null }
     CandyPanel(stringResource(R.string.shop), tone = Tone.Red, width = if (LocalWide.current) 680.dp else 350.dp, footer = { BackButton(6, send) }) {
-        Section(0, R.string.shop_exclusive, if (state.adsOffered) R.string.shop_exclusive_note else R.string.shop_no_ads)
+        if (state.adsOffered) Section(0, R.string.shop_exclusive, R.string.shop_exclusive_note) else Section(0, R.string.challenges, R.string.shop_challenges_note)
         Cards(priced.filter { it.isExclusive }, state, send)
         VSpace(14.dp)
-        Section(2, R.string.shop_earn, R.string.shop_earn_note)
+        if (state.adsOffered) Section(2, R.string.shop_earn, R.string.shop_earn_note) else Section(2, R.string.shop_play, R.string.shop_play_note)
         Cards(priced.filterNot { it.isExclusive }, state, send)
     }
 }
@@ -92,6 +96,12 @@ private fun LookCard(look: Look, state: MenuState, send: (MenuIntent) -> Unit) {
                             if (state.adsOffered) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Pips(watched, price)
                                 Note(pluralStringResource(R.plurals.ads_watched, price, watched, price), align = TextAlign.Start)
+                            }
+                            if (!state.adsOffered) look.challenge?.let {
+                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Label("${it.progress(state.stats, state.puzzles)}/${it.goal}", 14.sp, color = Candy.InkSoft)
+                                    Note(stringResource(it.task), Modifier.weight(1f), align = TextAlign.Start)
+                                }
                             }
                             look.achievement?.let { Note(stringResource(if (state.adsOffered) R.string.or_task else R.string.to_unlock, stringResource(it.task)), align = TextAlign.Start) }
                         }
