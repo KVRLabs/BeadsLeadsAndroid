@@ -57,7 +57,12 @@ android {
         unitTests.isIncludeAndroidResources = true
         // -PstoreShots renders the store screenshots' screens into store/screenshots/raw: see store/screenshots/README.md
         val shots = providers.gradleProperty("storeShots").map { rootProject.file("store/screenshots/raw").path }.orElse("")
-        unitTests.all { it.systemProperty("storeShots", shots.get()) }
+        // -PstoreVideo renders the promotional video's clips into store/video/raw: see store/video/README.md
+        val video = providers.gradleProperty("storeVideo").map { rootProject.file("store/video/raw").path }.orElse("")
+        unitTests.all {
+            it.systemProperty("storeShots", shots.get())
+            it.systemProperty("storeVideo", video.get())
+        }
     }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
