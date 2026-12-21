@@ -259,5 +259,5 @@
     <string name="tutorial_offer_learn">MONTRE-MOI</string>
     <string name="tutorial_offer_skip">PASSER</string>
     <string name="tutorial_offer_note">Passe-le et on ne te le proposera plus. Le tutoriel reste dans le menu, sous ?.</string>
-    <string name="tutorial_offer_setting">Proposer le tutoriel</string>
+    <string name="tutorial_offer_setting">PROPOSER LE TUTORIEL</string>
 </resources>

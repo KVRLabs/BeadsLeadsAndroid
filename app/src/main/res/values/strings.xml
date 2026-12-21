@@ -272,5 +272,5 @@
     <string name="tutorial_offer_learn">SHOW ME HOW</string>
     <string name="tutorial_offer_skip">SKIP</string>
     <string name="tutorial_offer_note">Skip it and this won\'t be asked again. The tutorial stays in the menu under ?.</string>
-    <string name="tutorial_offer_setting">Suggest the tutorial</string>
+    <string name="tutorial_offer_setting">SUGGEST THE TUTORIAL</string>
 </resources>
