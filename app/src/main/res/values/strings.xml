@@ -12,10 +12,10 @@
     <string name="back">BACK</string>
 
     <string name="classic_game">CLASSIC</string>
-    <string name="vs_cpu">VS. CPU</string>
+    <string name="vs_cpu">VS. BOT</string>
     <string name="vs_player">VS. PLAYER</string>
 
-    <string name="cpu_level">CPU LEVEL</string>
+    <string name="cpu_level">BOT LEVEL</string>
     <string name="easy">EASY</string>
     <string name="easy_text">Finishes its lines, sometimes forgets to block yours</string>
     <string name="normal">NORMAL</string>
@@ -27,9 +27,9 @@
     <string name="tab_game">GAME</string>
     <string name="reset_settings">RESET SETTINGS</string>
     <string name="starter">WHO STARTS</string>
-    <string name="starter_note">Against the CPU. Going first is an advantage.</string>
+    <string name="starter_note">Against the bot. Going first is an advantage.</string>
     <string name="starter_you">YOU</string>
-    <string name="starter_cpu">CPU</string>
+    <string name="starter_cpu">BOT</string>
     <string name="starter_turns">IN TURNS</string>
     <string name="hints">A HINT EVERY</string>
     <string name="hints_every">%1$d TURNS</string>
@@ -57,7 +57,7 @@
     <string name="off">OFF</string>
     <string name="seconds">%1$d S</string>
 
-    <string name="against_cpu">Your games against the CPU</string>
+    <string name="against_cpu">Your games against the bot</string>
     <string name="games_played">PLAYED</string>
     <string name="games_won">WON</string>
     <string name="win_streak">STREAK</string>
@@ -101,9 +101,9 @@
     <string name="ready">YOU\'RE READY!</string>
     <string name="tip_timer">Watch the counter on your bead: at zero, a random move is played for you.</string>
     <string name="tip_draw">The same position three times is a draw.</string>
-    <string name="tip_help">Stuck? Take a move back, or use a hint against the CPU. Each one needs a few turns before the next.</string>
+    <string name="tip_help">Stuck? Take a move back, or use a hint against the bot. Each one needs a few turns before the next.</string>
     <string name="tip_tap">You can also tap a bead, then tap a point.</string>
-    <string name="tip_level">Winning too easily? Restart to choose another CPU level.</string>
+    <string name="tip_level">Winning too easily? Restart to choose another bot level.</string>
     <string name="again">AGAIN</string>
 
     <string name="pause">Pause</string>
@@ -119,7 +119,7 @@
     <string name="player_1">Player 1</string>
     <string name="player_2">Player 2</string>
     <string name="you">You</string>
-    <string name="cpu">CPU</string>
+    <string name="cpu">Bot</string>
     <string name="your_turn">YOUR TURN</string>
     <string name="thinking">THINKING…</string>
     <string name="waiting">WAITING</string>
@@ -137,8 +137,8 @@
     <string name="player_wins">%1$s wins!</string>
     <string name="draw">IT\'S A DRAW</string>
     <string name="draw_why">The same position came up three times.</string>
-    <string name="beat_cpu">You beat the CPU on %1$s!</string>
-    <string name="cpu_beat_you">The CPU got you this time.</string>
+    <string name="beat_cpu">You beat the bot on %1$s!</string>
+    <string name="cpu_beat_you">The bot got you this time.</string>
     <string name="streak_now">Wins in a row: %1$d</string>
     <string name="replay">PLAY AGAIN</string>
     <string name="score">Score %1$d to %2$d</string>
@@ -182,23 +182,23 @@
     <string name="look_board">Board</string>
     <string name="look_background">Background</string>
     <string name="first_win">FIRST WIN</string>
-    <string name="first_win_task">Beat the CPU.</string>
+    <string name="first_win_task">Beat the bot.</string>
     <string name="first_puzzle">SOLVER</string>
     <string name="first_puzzle_task">Solve a daily puzzle.</string>
     <string name="ten_wins">REGULAR</string>
-    <string name="ten_wins_task">Beat the CPU 10 times.</string>
+    <string name="ten_wins_task">Beat the bot 10 times.</string>
     <string name="five_streak">ON FIRE</string>
-    <string name="five_streak_task">Beat the CPU 5 times in a row.</string>
+    <string name="five_streak_task">Beat the bot 5 times in a row.</string>
     <string name="match_winner">CHAMPION</string>
-    <string name="match_winner_task">Win a match to 3 or 5 wins against the CPU.</string>
+    <string name="match_winner_task">Win a match to 3 or 5 wins against the bot.</string>
     <string name="beat_hard">GIANT SLAYER</string>
-    <string name="beat_hard_task">Beat the CPU on Hard.</string>
+    <string name="beat_hard_task">Beat the bot on Hard.</string>
     <string name="puzzle_week">DEVOTED</string>
     <string name="puzzle_week_task">Solve the daily puzzle 7 days in a row.</string>
     <string name="perfect_ten">SHARP EYE</string>
     <string name="perfect_ten_task">Solve 10 daily puzzles without a mistake or help.</string>
     <string name="fifty_wins">MASTER</string>
-    <string name="fifty_wins_task">Beat the CPU 50 times.</string>
+    <string name="fifty_wins_task">Beat the bot 50 times.</string>
     <string name="frost">FROST</string>
     <string name="ember">EMBER</string>
     <string name="jungle">JUNGLE</string>
@@ -232,14 +232,14 @@
     <string name="next_puzzle">NEXT PUZZLE</string>
     <string name="all_puzzles">ALL PUZZLES</string>
     <string name="fair_start">FAIR START</string>
-    <string name="fair_start_note">Nobody\'s first bead can go in the center, not even the CPU\'s. Perfect play is then a draw.</string>
+    <string name="fair_start_note">Nobody\'s first bead can go in the center, not even the bot\'s. Perfect play is then a draw.</string>
     <string name="fair_start_hint">First bead: anywhere but the center</string>
     <string name="fair_start_notice">Fair start: not in the center</string>
     <string name="fair_start_on">Fair start is on</string>
     <string name="marks">MARKS ON BEADS</string>
     <string name="marks_note">A ring and a cross, to tell them apart without colors.</string>
     <string name="share">Share a picture</string>
-    <string name="share_win">I beat the CPU: %1$s!</string>
+    <string name="share_win">I beat the bot: %1$s!</string>
     <plurals name="share_puzzle">
         <item quantity="one">Can you win in %1$d move?</item>
         <item quantity="other">Can you win in %1$d moves?</item>

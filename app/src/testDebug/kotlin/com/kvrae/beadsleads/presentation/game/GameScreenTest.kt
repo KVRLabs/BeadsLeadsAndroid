@@ -115,12 +115,12 @@ class GameScreenTest {
         start(Mode.VsCpu)
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.onNodeWithText("RESTART").performClick()
-        compose.onNodeWithText("CPU LEVEL").assertExists()
+        compose.onNodeWithText("BOT LEVEL").assertExists()
 
         // The only HARD on screen until then is the button
         compose.onNodeWithText("HARD").performClick()
 
-        compose.onNodeWithText("CPU LEVEL").assertDoesNotExist()
+        compose.onNodeWithText("BOT LEVEL").assertDoesNotExist()
         compose.onNodeWithText("HARD").assertExists()
     }
 }
