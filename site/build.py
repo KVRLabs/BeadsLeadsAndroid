@@ -61,6 +61,23 @@ def layout(lang: str, page: str, title: str, description: str, body: str) -> Non
 <nav>{languages}</nav>
 {body.replace("{up}", up)}
 <footer><img src="{up}assets/kvr-lab.svg" alt="" width="40" height="40"><span>{t["by"]}</span>{link}</footer>
+<script>
+// Sections rise into view, and each click pops a few beads in the game's colours
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {{
+  const seen = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && (e.target.classList.add("shown"), seen.unobserve(e.target))), {{ threshold: .12 }});
+  document.querySelectorAll("main > *").forEach(el => (el.classList.add("reveal"), seen.observe(el)));
+  const colours = ["#2F6BFF", "#FF4B4B", "#FFCF2E", "#5CCF55", "#FF5FA2"];
+  addEventListener("pointerdown", e => {{
+    for (let i = 0; i < 6; i++) {{
+      const b = document.createElement("i"), a = i / 6 * 6.283 + Math.random();
+      b.className = "pop";
+      b.style.cssText = `left:${{e.clientX}}px;top:${{e.clientY}}px;background:${{colours[i % 5]}};--x:${{Math.cos(a) * 40}}px;--y:${{Math.sin(a) * 40}}px`;
+      b.onanimationend = () => b.remove();
+      document.body.append(b);
+    }}
+  }});
+}}
+</script>
 </body>
 </html>
 """, encoding="utf-8")
