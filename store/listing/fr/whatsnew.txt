@@ -1,0 +1,8 @@
+• Mode arcade avec des pouvoirs, expliqués dans le tutoriel
+• Un puzzle du jour et une collection de puzzles
+• Succès et historique des parties
+• Un CPU plus fort, proposé dans le menu pause et après une partie
+• Les perles qui peuvent bouger sont mises en évidence
+• Choisis le niveau en recommençant
+• Partage tes résultats
+• Les lecteurs d’écran trouvent maintenant les perles
