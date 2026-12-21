@@ -91,19 +91,29 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
                 }
                 if (state.settings.undo) {
                     val wait = state.undoWait
+                    val ad = state.mayOffer(AdOffer.Undo)
                     WaitButton(
                         Icons.AutoMirrored.Rounded.Undo,
-                        if (wait == 0) stringResource(R.string.undo) else stringResource(R.string.undo_wait, wait),
-                        wait, state.canUndo, Tone.Cream,
-                    ) { send(GameIntent.Undo) }
+                        when {
+                            wait == 0 -> stringResource(R.string.undo)
+                            ad -> stringResource(R.string.undo_wait_ad, wait)
+                            else -> stringResource(R.string.undo_wait, wait)
+                        },
+                        wait, state.canUndo || ad, Tone.Cream,
+                    ) { send(if (ad) GameIntent.OfferAd(AdOffer.Undo) else GameIntent.Undo) }
                 }
                 if (match.mode == Mode.VsCpu && state.settings.hintEvery > 0) {
                     val wait = state.hintWait
+                    val ad = state.mayOffer(AdOffer.Hint)
                     WaitButton(
                         Icons.Rounded.Lightbulb,
-                        if (wait == 0) stringResource(R.string.hint) else stringResource(R.string.hint_wait, wait),
-                        wait, wait == 0, Tone.Yellow,
-                    ) { send(GameIntent.ShowHint) }
+                        when {
+                            wait == 0 -> stringResource(R.string.hint)
+                            ad -> stringResource(R.string.hint_wait_ad, wait)
+                            else -> stringResource(R.string.hint_wait, wait)
+                        },
+                        wait, wait == 0 || ad, Tone.Yellow,
+                    ) { send(if (ad) GameIntent.OfferAd(AdOffer.Hint) else GameIntent.ShowHint) }
                 } else {
                     val on = state.settings.sound
                     RoundButton(
@@ -123,7 +133,8 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
                 Board(shown ?: state, clock, send, stage)
             }
         }
-        if (state.choosingLevel) LevelChoice(match.isArcade, send)
+        if (state.adOffer != null) { if (!state.watching) AdOfferCard(state.adOffer, state.adMissed, send) }
+        else if (state.choosingLevel) LevelChoice(match.isArcade, send)
         else if (state.paused) PauseMenu(state.series.target > 0, match.fairStart, send)
         else if (state.resultShown && state.review == null) ResultCard(state, send)
     }

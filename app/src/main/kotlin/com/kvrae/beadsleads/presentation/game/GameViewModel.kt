@@ -1,6 +1,9 @@
 package com.kvrae.beadsleads.presentation.game
 
 import androidx.lifecycle.viewModelScope
+import com.kvrae.beadsleads.domain.ads.AdBreaks
+import com.kvrae.beadsleads.domain.ads.AdPacing
+import com.kvrae.beadsleads.domain.ads.Ads
 import com.kvrae.beadsleads.domain.game.Arcade
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
@@ -36,6 +39,8 @@ class GameViewModel(
     private val recordResult: RecordResult,
     private val reviewGame: ReviewGame,
     private val unlock: UnlockAchievements,
+    private val ads: Ads,
+    private val adBreaks: AdBreaks,
 ) : MviViewModel<GameState, GameIntent, GameEffect>(GameState()) {
     /** Milliseconds left for this move, null without a timer. Apart from [state], as it changes ten times a second. */
     private val _clock = MutableStateFlow<Int?>(null)
@@ -44,10 +49,15 @@ class GameViewModel(
     /** What happens next without the player: the CPU's move, the timer running out, the result card */
     private var next: Job? = null
 
+    /** As last read, to know at once whether an ad comes before the next game */
+    private var pacing = AdPacing()
+
     init {
         viewModelScope.launch { settings.settings.collect { reduce { copy(settings = it) } } }
         viewModelScope.launch { stats.stats.collect { reduce { copy(stats = it) } } }
         viewModelScope.launch { cpu.warmUp() }
+        viewModelScope.launch { ads.canReward.collect { reduce { copy(adsReady = it) } } }
+        viewModelScope.launch { adBreaks.pacing.collect { pacing = it } }
     }
 
     override fun send(intent: GameIntent) {
@@ -61,13 +71,22 @@ class GameViewModel(
                 begin(intent.game.match)
             }
             // The buttons still take taps while the screen changes: one must not start a game behind the menu
-            GameIntent.Restart -> if (now.active) {
+            GameIntent.Restart -> if (now.active && !now.onBreak) {
                 if (now.asksLevel) reduce { copy(choosingLevel = true) } else restart(now.match.level)
             }
-            is GameIntent.RestartAt -> if (now.active && now.choosingLevel) restart(intent.level)
+            is GameIntent.RestartAt -> if (now.active && now.choosingLevel && !now.onBreak) restart(intent.level)
             is GameIntent.Play -> if (now.canPlay && now.match.canPlay(intent.move)) commit(intent.move)
             GameIntent.Undo -> undo()
             GameIntent.ShowHint -> showHint()
+            is GameIntent.OfferAd -> if (now.mayOffer(intent.offer)) {
+                reduce { copy(adOffer = intent.offer, adMissed = false) }
+                proceed()
+            }
+            GameIntent.WatchAd -> watchAd()
+            GameIntent.CloseAdOffer -> if (now.adOffer != null && !now.watching) {
+                reduce { copy(adOffer = null, adMissed = false) }
+                proceed()
+            }
             GameIntent.ToggleSound -> viewModelScope.launch { settings.update { it.copy(sound = !it.sound) } }
             GameIntent.Pause -> setPaused(true)
             GameIntent.Resume -> setPaused(false)
@@ -77,6 +96,7 @@ class GameViewModel(
             }
             GameIntent.CloseReview -> reduce { copy(review = null) }
             GameIntent.Back -> when {
+                now.adOffer != null -> send(GameIntent.CloseAdOffer)
                 now.choosingLevel -> reduce { copy(choosingLevel = false) }
                 now.review != null -> reduce { copy(review = null) }
                 now.match.isOver -> leave()
@@ -99,7 +119,18 @@ class GameViewModel(
     private fun newMatch(mode: Mode, level: Level, last: Player?, arcade: Boolean) =
         Match(mode, level, first = firstPlayer(mode, last), fairStart = now.settings.fairStart, arcade = if (arcade) Arcade() else null)
 
+    /** After a finished game, an ad first when one is due: rarely, see [AdPacing.isDue] */
     private fun restart(level: Level) {
+        if (!now.match.isOver || !adBreaks.isDue(pacing, now.stats.played)) return startAgain(level)
+        reduce { copy(onBreak = true) }
+        viewModelScope.launch {
+            adBreaks.play()
+            reduce { copy(onBreak = false) }
+            startAgain(level)
+        }
+    }
+
+    private fun startAgain(level: Level) {
         val match = nextMatch(level)
         // Not just the game: one about to be lost would never count
         val newMatch = now.series.target > 0 && (now.series.winner != null || !now.match.isOver)
@@ -109,7 +140,7 @@ class GameViewModel(
     }
 
     private fun begin(match: Match) {
-        reduce { copy(match = match, active = true, paused = false, choosingLevel = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList()) }
+        reduce { copy(match = match, active = true, paused = false, choosingLevel = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList(), adOffer = null, adMissed = false) }
         save()
         resetClock()
         proceed()
@@ -151,6 +182,29 @@ class GameViewModel(
         proceed()
     }
 
+    /** The ad asked for; once watched to the end, the wait is over and the undo or hint comes at once */
+    private fun watchAd() {
+        val offer = now.adOffer ?: return
+        if (now.watching) return
+        reduce { copy(watching = true) }
+        viewModelScope.launch {
+            val earned = ads.reward()
+            // A real ad is a screen of its own: leaving the game for it paused it
+            reduce { copy(watching = false, paused = false, adMissed = !earned, adOffer = offer.takeUnless { earned }) }
+            if (earned) when (offer) {
+                AdOffer.Undo -> {
+                    reduce { copy(undoReadyAt = 0) }
+                    undo()
+                }
+                AdOffer.Hint -> {
+                    reduce { copy(hintReadyAt = 0) }
+                    showHint()
+                }
+            }
+            proceed()
+        }
+    }
+
     private fun openReview() {
         val match = now.match
         // Only the normal game is solved, so only there a move can be judged
@@ -176,6 +230,7 @@ class GameViewModel(
         if (match.isOver) {
             val series = now.series
             viewModelScope.launch {
+                adBreaks.gameFinished()
                 recordResult(match, series)
                 val new = unlock()
                 reduce { if (this.match == match) copy(unlocked = new) else this }
@@ -191,7 +246,8 @@ class GameViewModel(
 
     private fun proceed() {
         next?.cancel()
-        if (now.paused) return
+        // An ad offered stops the time like a pause, without the pause menu
+        if (now.paused || now.adOffer != null) return
         val match = now.match
         next = viewModelScope.launch {
             // Nobody's time runs while a power is shown

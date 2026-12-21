@@ -1,0 +1,44 @@
+package com.kvrae.beadsleads.domain.ads
+
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
+
+/**
+ * The ads of the store the app came from: each store's build brings its own network, and some bring none. Nothing here
+ * says which, so the game plays the same with any of them.
+ */
+interface Ads {
+    /** A rewarded ad can be offered now: false without a network, or before one has loaded */
+    val canReward: Flow<Boolean>
+
+    /** Plays a rewarded ad. True once it was watched to the end, so the reward is earned. */
+    suspend fun reward(): Boolean
+
+    /** Plays an ad between games if one has loaded, and returns once it is closed */
+    suspend fun interstitial()
+}
+
+/** A build without ads: nothing is offered, and nothing plays */
+object NoAds : Ads {
+    override val canReward: Flow<Boolean> = flowOf(false)
+    override suspend fun reward() = false
+    override suspend fun interstitial() = Unit
+}
+
+/** Buying "Remove ads" from the store the app came from */
+interface Purchases {
+    /** The store sells it here: false in a build without one */
+    val available: Boolean
+
+    /** Asks the store to buy it. True once it is paid for. */
+    suspend fun removeAds(): Boolean
+
+    /** Whether it was bought before, on this account: after a new install, or on another phone */
+    suspend fun owned(): Boolean
+}
+
+object NoPurchases : Purchases {
+    override val available = false
+    override suspend fun removeAds() = false
+    override suspend fun owned() = false
+}

@@ -26,9 +26,10 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
 
-      # --continue: one failing check doesn't hide the others
+      # The tests and lint once, on the GitHub build: the game is the same in every store's. Then every store's
+      # debug build, so none stops compiling. --continue: one failing check doesn't hide the others.
       - name: Test, lint and build
-        run: ./gradlew :domain:test testDebugUnitTest lintDebug :app:assembleDebug --continue
+        run: ./gradlew :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest lintGithubDebug :app:assembleDebug --continue
 
       - name: Keep the reports of a failed run
         if: failure()

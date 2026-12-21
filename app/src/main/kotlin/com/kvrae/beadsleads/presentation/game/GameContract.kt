@@ -36,6 +36,16 @@ data class GameState(
     val review: ReviewState? = null,
     /** Achievements this game has just brought */
     val unlocked: List<Achievement> = emptyList(),
+    /** A rewarded ad can be offered: the store's build has a network, and one has loaded */
+    val adsReady: Boolean = false,
+    /** What a short ad would bring now, asked over the game, whose time stops meanwhile */
+    val adOffer: AdOffer? = null,
+    /** The ad is on screen */
+    val watching: Boolean = false,
+    /** The last ad wasn't watched to the end, so it earned nothing */
+    val adMissed: Boolean = false,
+    /** An ad between games is on screen, and the next game waits for it */
+    val onBreak: Boolean = false,
 ) {
     /** A person can move now */
     val canPlay get() = active && !paused && !match.isOver && !match.isCpuTurn
@@ -55,7 +65,16 @@ data class GameState(
     val asksLevel get() = match.mode == Mode.VsCpu && !(match.isOver && series.target > 0 && series.winner == null)
 
     val canUndo get() = settings.undo && undoWait == 0 && active && !paused && match.undo() != null
+
+    /** While a wait is on, an ad can end it: on the player's turn, so nothing runs behind the question */
+    fun mayOffer(offer: AdOffer) = adsReady && adOffer == null && canPlay && when (offer) {
+        AdOffer.Undo -> settings.undo && undoWait > 0 && match.undo() != null
+        AdOffer.Hint -> match.mode == Mode.VsCpu && settings.hintEvery > 0 && hintWait > 0
+    }
 }
+
+/** What a rewarded ad gives */
+enum class AdOffer { Undo, Hint }
 
 /** A finished game, shown after its first [at] moves */
 data class ReviewState(val review: Review, val at: Int = 0) {
@@ -84,6 +103,11 @@ sealed interface GameIntent {
     data class Play(val move: Move) : GameIntent
     data object Undo : GameIntent
     data object ShowHint : GameIntent
+
+    /** A wait button tapped: asks whether to watch an ad to skip the wait */
+    data class OfferAd(val offer: AdOffer) : GameIntent
+    data object WatchAd : GameIntent
+    data object CloseAdOffer : GameIntent
     data object ToggleSound : GameIntent
     data object Pause : GameIntent
     data object Resume : GameIntent

@@ -1,6 +1,6 @@
 """The store screenshots: each screen from raw/ in a phone under its caption, at 1080 x 1920, in en, fr and ar.
 
-  ./gradlew :app:testDebugUnitTest --tests '*StoreShots*' -PstoreShots --rerun   # the screens, into raw/
+  ./gradlew :app:testGithubDebugUnitTest --tests '*StoreShots*' -PstoreShots --rerun   # the screens, into raw/
   python3 store/screenshots/make.py                                             # the cards, next to raw/
 
 Cards are HTML drawn by headless Chrome (google-chrome or chromium on the PATH), with the game's own fonts.

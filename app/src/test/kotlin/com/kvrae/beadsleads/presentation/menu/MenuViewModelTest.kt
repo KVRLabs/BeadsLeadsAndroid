@@ -18,6 +18,8 @@ import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.FakeAchievements
+import com.kvrae.beadsleads.presentation.FakeAdPacing
+import com.kvrae.beadsleads.presentation.FakePurchases
 import com.kvrae.beadsleads.presentation.FakeGames
 import com.kvrae.beadsleads.presentation.FakePuzzles
 import com.kvrae.beadsleads.presentation.FakeSettings
@@ -44,7 +46,9 @@ class MenuViewModelTest {
     private val puzzles = FakePuzzles(PuzzleProgress(lastDay = 100))
     private val achievements = FakeAchievements()
     private var day = 100L
-    private val vm by lazy { MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(main.dispatcher)) { day } }
+    private val purchases = FakePurchases()
+    private val adPacing = FakeAdPacing()
+    private val vm by lazy { MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(main.dispatcher), purchases, adPacing) { day } }
 
     @Test
     fun `back goes from the levels to the modes to the menu`() {
@@ -212,5 +216,40 @@ class MenuViewModelTest {
         val main = arcade.show(arcade.parent).let { it.show(it.parent) }
         assertEquals(MenuPanel.Main, main.panel)
         assertEquals(false, main.show(MenuPanel.Modes).show(MenuPanel.Level).arcade)
+    }
+
+    @Test
+    fun `buying remove ads takes them away, and a refusal says so`() = runTest(main.dispatcher) {
+        purchases.pays = false
+        vm.send(MenuIntent.RemoveAds)
+        runCurrent()
+        assertEquals(PurchaseNote.Failed, vm.state.value.purchaseNote)
+        assertFalse(adPacing.pacing.value.adFree)
+        purchases.pays = true
+        vm.send(MenuIntent.RemoveAds)
+        runCurrent()
+        assertTrue(adPacing.pacing.value.adFree)
+        assertTrue(vm.state.value.adFree)
+        assertEquals(null, vm.state.value.purchaseNote)
+    }
+
+    @Test
+    fun `restoring finds a purchase, or says there is none`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.RestorePurchase)
+        runCurrent()
+        assertEquals(PurchaseNote.NothingToRestore, vm.state.value.purchaseNote)
+        purchases.owns = true
+        vm.send(MenuIntent.RestorePurchase)
+        runCurrent()
+        assertTrue(vm.state.value.adFree)
+    }
+
+    @Test
+    fun `a purchase made before is found at start`() = runTest(main.dispatcher) {
+        purchases.owns = true
+        vm.state.value
+        runCurrent()
+        assertTrue(adPacing.pacing.value.adFree)
+        assertTrue(vm.state.value.sellsAdRemoval)
     }
 }

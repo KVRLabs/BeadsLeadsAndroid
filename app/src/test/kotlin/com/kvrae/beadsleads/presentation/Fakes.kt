@@ -1,5 +1,8 @@
 package com.kvrae.beadsleads.presentation
 
+import com.kvrae.beadsleads.domain.ads.AdPacing
+import com.kvrae.beadsleads.domain.ads.Ads
+import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
@@ -7,6 +10,7 @@ import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.repository.AchievementRepository
+import com.kvrae.beadsleads.domain.repository.AdRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
@@ -46,6 +50,30 @@ class FakePuzzles(progress: PuzzleProgress = PuzzleProgress()) : PuzzleRepositor
     override suspend fun solve(number: Int, perfect: Boolean) = collection.update {
         PuzzleCollection(it.solved + number, if (perfect) it.perfect + number else it.perfect)
     }
+}
+
+class FakeAdPacing(pacing: AdPacing = AdPacing()) : AdRepository {
+    override val pacing = MutableStateFlow(pacing)
+    override suspend fun update(change: (AdPacing) -> AdPacing) = pacing.update(change)
+}
+
+/** Ads that answer at once: [earns] says whether a rewarded one is watched to the end */
+class FakeAds(ready: Boolean = true, var earns: Boolean = true) : Ads {
+    override val canReward = MutableStateFlow(ready)
+    var rewarded = 0
+    var between = 0
+    override suspend fun reward(): Boolean {
+        rewarded++
+        return earns
+    }
+    override suspend fun interstitial() {
+        between++
+    }
+}
+
+class FakePurchases(override val available: Boolean = true, var pays: Boolean = true, var owns: Boolean = false) : Purchases {
+    override suspend fun removeAds() = pays.also { if (it) owns = true }
+    override suspend fun owned() = owns
 }
 
 class FakeAchievements : AchievementRepository {

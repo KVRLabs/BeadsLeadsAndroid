@@ -1,5 +1,6 @@
 package com.kvrae.beadsleads.domain.repository
 
+import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
@@ -34,6 +35,11 @@ interface PuzzleRepository {
 
     /** Adds a puzzle of the collection. Once [perfect], it stays so. */
     suspend fun solve(number: Int, perfect: Boolean)
+}
+
+interface AdRepository {
+    val pacing: Flow<AdPacing>
+    suspend fun update(change: (AdPacing) -> AdPacing)
 }
 
 interface AchievementRepository {

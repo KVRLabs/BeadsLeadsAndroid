@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
@@ -29,6 +30,7 @@ import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.repository.AchievementRepository
+import com.kvrae.beadsleads.domain.repository.AdRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
@@ -49,6 +51,8 @@ fun gameRepository(context: Context): GameRepository = DataStoreGameRepository(c
 fun puzzleRepository(context: Context): PuzzleRepository = DataStorePuzzleRepository(context.applicationContext.dataStore)
 
 fun achievementRepository(context: Context): AchievementRepository = DataStoreAchievementRepository(context.applicationContext.dataStore)
+
+fun adRepository(context: Context): AdRepository = DataStoreAdRepository(context.applicationContext.dataStore)
 
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     private val sound = booleanPreferencesKey("sound")
@@ -239,5 +243,24 @@ internal class DataStoreAchievementRepository(private val store: DataStore<Prefe
             if (new.isNotEmpty()) p[names] = p[names].orEmpty() + new.map { it.name }
         }
         return new
+    }
+}
+
+internal class DataStoreAdRepository(private val store: DataStore<Preferences>) : AdRepository {
+    private val adFree = booleanPreferencesKey("ad_free")
+    private val gamesSince = intPreferencesKey("games_since_ad")
+    private val lastAt = longPreferencesKey("last_ad_at")
+
+    override val pacing = store.data.map(::read).distinctUntilChanged()
+
+    private fun read(p: Preferences) = AdPacing(p[adFree] ?: false, p[gamesSince] ?: 0, p[lastAt] ?: 0)
+
+    override suspend fun update(change: (AdPacing) -> AdPacing) {
+        store.edit { p ->
+            val next = change(read(p))
+            p[adFree] = next.adFree
+            p[gamesSince] = next.gamesSince
+            p[lastAt] = next.lastAt
+        }
     }
 }

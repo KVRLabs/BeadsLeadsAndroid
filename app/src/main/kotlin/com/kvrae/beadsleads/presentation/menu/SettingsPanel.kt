@@ -22,9 +22,11 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Tune
@@ -90,7 +92,7 @@ internal fun SettingsPanel(state: MenuState, send: (MenuIntent) -> Unit) {
         Box(Modifier.fillMaxWidth().heightIn(min = if (wide) 220.dp else 420.dp), Alignment.TopCenter) {
             key(tab) {
                 when (tab) {
-                    SettingsTab.General -> GeneralTab(settings, send)
+                    SettingsTab.General -> GeneralTab(state, send)
                     SettingsTab.Game -> GameTab(settings, send)
                     SettingsTab.Look -> LookTab(state, send)
                 }
@@ -100,7 +102,8 @@ internal fun SettingsPanel(state: MenuState, send: (MenuIntent) -> Unit) {
 }
 
 @Composable
-private fun GeneralTab(settings: Settings, send: (MenuIntent) -> Unit) {
+private fun GeneralTab(state: MenuState, send: (MenuIntent) -> Unit) {
+    val settings = state.settings
     var sure by remember { mutableStateOf(false) }
     Halves(
         gap = 10.dp,
@@ -131,6 +134,7 @@ private fun GeneralTab(settings: Settings, send: (MenuIntent) -> Unit) {
                 },
                 Modifier.fillMaxWidth().enter(4), Tone.Red, ButtonSize.Small, Icons.Rounded.Refresh,
             )
+            if (state.sellsAdRemoval) AdRemovalTile(5, state, send)
         },
     )
 }
@@ -167,6 +171,28 @@ private fun GameTab(settings: Settings, send: (MenuIntent) -> Unit) = Halves(
         SwitchTile(4, stringResource(R.string.fair_start), settings.fairStart, stringResource(R.string.fair_start_note)) { send(MenuIntent.SetFairStart(it)) }
     },
 )
+
+/** Buying "Remove ads", or getting it back; once it's done, a thank-you */
+@Composable
+private fun AdRemovalTile(i: Int, state: MenuState, send: (MenuIntent) -> Unit) = Tile(i) {
+    Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+        Label(stringResource(R.string.remove_ads), 18.sp)
+        if (state.adFree) {
+            Note(stringResource(R.string.ads_removed), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, TextAlign.Start)
+            return@Column
+        }
+        Note(stringResource(R.string.remove_ads_note), align = TextAlign.Start)
+        val note = when (state.purchaseNote) {
+            PurchaseNote.Failed -> R.string.purchase_failed
+            PurchaseNote.NothingToRestore -> R.string.nothing_to_restore
+            null -> null
+        }
+        if (note != null) Note(stringResource(note), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, TextAlign.Start, Candy.Ink)
+        val ready = !state.buying
+        CandyButton(stringResource(R.string.remove_ads), { if (ready) send(MenuIntent.RemoveAds) }, Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.6f }, Tone.Green, ButtonSize.Small, Icons.Rounded.Block)
+        CandyButton(stringResource(R.string.restore_purchase), { if (ready) send(MenuIntent.RestorePurchase) }, Modifier.fillMaxWidth().graphicsLayer { alpha = if (ready) 1f else 0.6f }, Tone.Cream, ButtonSize.Small, Icons.Rounded.Restore)
+    }
+}
 
 @Composable
 private fun LookTab(state: MenuState, send: (MenuIntent) -> Unit) {
