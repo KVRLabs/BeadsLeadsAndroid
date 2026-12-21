@@ -57,3 +57,38 @@ footer a { color: #ffd92e; }
 .button, .soon li { display: inline-flex; align-items: center; gap: .6rem; }
 .logo { width: 1.5em; height: 1.5em; flex: none; }
 .soon li .logo { width: 1.25em; height: 1.25em; opacity: .75; }
+
+/* The cursor is one of the game's beads: blue to point, red over anything that can be pressed */
+html { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'%3E%3Ccircle cx='14' cy='14' r='11' fill='%232F6BFF' stroke='%233B2314' stroke-width='3'/%3E%3Cellipse cx='10.5' cy='10' rx='3.5' ry='2.5' fill='%237FA8FF'/%3E%3Ccircle cx='9.5' cy='9.5' r='1.3' fill='%23fff'/%3E%3C/svg%3E") 14 14, auto; }
+a, button, video, .button, nav a, summary { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='12.5' fill='%23FF4B4B' stroke='%233B2314' stroke-width='3'/%3E%3Cellipse cx='12' cy='11.5' rx='4' ry='2.8' fill='%23FF9A9A'/%3E%3Ccircle cx='11' cy='11' r='1.5' fill='%23fff'/%3E%3C/svg%3E") 16 16, pointer; }
+
+/* The scrollbars are a wooden rail with a bead running along it */
+html { scrollbar-color: #2f6bff #ffe9b5; }
+::-webkit-scrollbar { width: 16px; height: 16px; }
+::-webkit-scrollbar-track { background: #ffe9b5; border: 3px solid var(--ink); border-radius: 99px; box-shadow: inset 0 3px 0 #f9ae52; }
+::-webkit-scrollbar-thumb { background: radial-gradient(circle at 35% 30%, #7fa8ff 0 18%, #2f6bff 45%, #1f48b3) padding-box; border: 3px solid var(--ink); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: radial-gradient(circle at 35% 30%, #ff9a9a 0 18%, #ff4b4b 45%, #b93434) padding-box; }
+::-webkit-scrollbar-corner { background: transparent; }
+.shots { scrollbar-color: #ff4b4b #ffe9b5; }
+.shots::-webkit-scrollbar-thumb { background: radial-gradient(circle at 35% 30%, #ff9a9a 0 18%, #ff4b4b 45%, #b93434) padding-box; }
+::selection { background: var(--yellow); color: var(--ink); }
+
+/* Beads drop in and pop, like on the board */
+.pop { position: fixed; z-index: 9; width: 14px; height: 14px; margin: -7px 0 0 -7px; border: 2px solid var(--ink); border-radius: 50%; pointer-events: none; animation: pop .6s ease-out forwards; }
+@keyframes pop { to { transform: translate(var(--x), var(--y)) scale(.3); opacity: 0; } }
+@keyframes bob { 50% { transform: translateY(-8px) rotate(-1.5deg); } }
+@keyframes drop { from { opacity: 0; transform: translateY(-1.5rem) scale(.96); } 60% { opacity: 1; transform: translateY(.3rem); } }
+@keyframes wiggle { 25% { transform: rotate(-3deg) scale(1.04); } 75% { transform: rotate(3deg) scale(1.04); } }
+@media (prefers-reduced-motion: no-preference) {
+  header h1 img { animation: drop .8s cubic-bezier(.3, 1.4, .5, 1) both, bob 4s ease-in-out .8s infinite; }
+  .tagline, .get, .about, .soon { animation: drop .7s cubic-bezier(.3, 1.4, .5, 1) both; }
+  .tagline { animation-delay: .15s; } .get { animation-delay: .3s; } .about, .soon { animation-delay: .45s; }
+  .button { transition: transform .15s, box-shadow .15s, filter .15s; }
+  .button:hover { animation: wiggle .4s ease-in-out; }
+  .shots img { transition: transform .25s cubic-bezier(.3, 1.6, .5, 1); }
+  .shots img:hover { transform: translateY(-6px) rotate(-1deg); }
+  nav a { transition: border-color .2s, transform .2s; }
+  nav a:hover { transform: translateY(-2px); }
+  .reveal { opacity: 0; transform: translateY(2rem); transition: opacity .6s, transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+  .reveal.shown { opacity: 1; transform: none; }
+}
