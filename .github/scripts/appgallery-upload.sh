@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Uploads an APK to AppGallery Connect, sets the "What's new" text, and can submit it for review.
+# Uploads an APK to AppGallery Connect, sets the store listing in each language, and can submit it for review.
 #
 # Usage: appgallery-upload.sh <file.apk>
 # Environment:
 #   AGC_CLIENT_ID, AGC_CLIENT_SECRET  an AppGallery Connect API client (Users and permissions > API key > Connect API)
 #   AGC_APP_ID                        the app's ID in AppGallery Connect
 #   AGC_SUBMIT                        "true" to submit for review after the upload (default: false)
-#   LISTING_DIR                       where the per-language whatsnew.txt files are (default: store/listing)
+#   LISTING_DIR                       the per-language listings: <lang>/name.txt, short.txt, description.txt and
+#                                     whatsnew.txt (default: store/listing)
 set -euo pipefail
 
 apk=${1:?usage: $0 <file.apk>}
@@ -56,17 +57,35 @@ body=$(curl -sS --fail-with-body -X PUT "$api/publish/v2/app-file-info?appId=$AG
   -d "$(jq -n --arg name "$name" --arg url "$object" '{fileType: 5, files: [{fileName: $name, fileDestUrl: $url}]}')")
 check "Attaching the file" "$body"
 
-# store/listing/<folder> -> AppGallery language code
+# Each text and its limit in AppGallery
+text() {
+  local file=$1 max=$2
+  [[ -f $file ]] || { echo "::warning::$file is missing" >&2; return 1; }
+  local value
+  value=$(<"$file")
+  value=${value%$'\n'}
+  (( ${#value} <= max )) || { echo "::warning::$file has ${#value} characters, over AppGallery's $max" >&2; return 1; }
+  printf '%s' "$value"
+}
+
+# store/listing/<folder> -> AppGallery language code. A language the store page doesn't have yet is added: AppGallery
+# needs its name for that, so the whole listing is sent every time, which also keeps the store in step with the repo
 declare -A langs=([en]=en-US [fr]=fr-FR [ar]=ar)
-for folder in "${!langs[@]}"; do
-  notes="$listing/$folder/whatsnew.txt"
-  [[ -f $notes ]] || continue
-  echo "Setting what's new for ${langs[$folder]}"
+for folder in en fr ar; do
+  lang=${langs[$folder]} dir="$listing/$folder"
+  [[ -d $dir ]] || continue
+  if ! { app_name=$(text "$dir/name.txt" 64) && brief=$(text "$dir/short.txt" 80) \
+      && desc=$(text "$dir/description.txt" 8000) && news=$(text "$dir/whatsnew.txt" 500); }; then
+    echo "::warning::Skipped the $lang listing: set it by hand in AppGallery Connect"
+    continue
+  fi
+  echo "Setting the $lang listing"
   body=$(curl -sS --fail-with-body -X PUT "$api/publish/v2/app-language-info?appId=$AGC_APP_ID" "${auth[@]}" \
     -H 'Content-Type: application/json' \
-    -d "$(jq -n --arg lang "${langs[$folder]}" --rawfile text "$notes" '{lang: $lang, newFeatures: ($text | rtrimstr("\n"))}')")
+    -d "$(jq -n --arg lang "$lang" --arg name "$app_name" --arg brief "$brief" --arg desc "$desc" --arg news "$news" \
+          '{lang: $lang, appName: $name, briefInfo: $brief, appDesc: $desc, newFeatures: $news}')") || true
   # The file is already up by now: a bad text shouldn't lose it, so it only warns
-  check "What's new for ${langs[$folder]}" "$body" || echo "::warning::Set the ${langs[$folder]} text by hand in AppGallery Connect"
+  check "The $lang listing" "$body" || echo "::warning::Set the $lang listing by hand in AppGallery Connect"
 done
 
 if [[ $submit != true ]]; then
