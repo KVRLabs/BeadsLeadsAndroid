@@ -13,3 +13,9 @@ keystore.properties
 # Rendered by StoreShots: make them again, see store/screenshots/README.md
 store/screenshots/raw/
 __pycache__/
+
+# fastlane's reports, and the Ruby gems if installed into the project
+fastlane/report.xml
+fastlane/README.md
+vendor/bundle/
+.bundle/
