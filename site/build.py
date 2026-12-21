@@ -2,6 +2,7 @@
 
 The store texts come from store/listing and the policies from site/privacy, so each is written once.
 """
+import hashlib
 import html
 import re
 import shutil
@@ -34,6 +35,13 @@ def folder(lang: str, page: str) -> str:
     return ("" if lang == "en" else f"{lang}/") + page
 
 
+def versioned(page: str) -> str:
+    """Each asset's link carries a hash of its content, so a browser fetches it again as soon as it changes"""
+    def link(m: re.Match) -> str:
+        return f'{m[0]}?v={hashlib.sha1((OUT / "assets" / m[1]).read_bytes()).hexdigest()[:8]}'
+    return re.sub(r'(?<=assets/)([^"?]+)', link, page)
+
+
 def layout(lang: str, page: str, title: str, description: str, body: str) -> None:
     t = TEXT[lang]
     path = folder(lang, page)
@@ -45,7 +53,7 @@ def layout(lang: str, page: str, title: str, description: str, body: str) -> Non
     alternates = "".join(f'<link rel="alternate" hreflang="{k}" href="{up}{folder(k, page)}">' for k in TEXT)
     link = f'<a href="{up}{folder(lang, "")}">{t["home"]}</a>' if page else f'<a href="{up}{folder(lang, "privacy/")}">{t["privacy"]}</a>'
     (OUT / path).mkdir(parents=True, exist_ok=True)
-    (OUT / path / "index.html").write_text(f"""<!DOCTYPE html>
+    (OUT / path / "index.html").write_text(versioned(f"""<!DOCTYPE html>
 <html lang="{lang}" dir="{t["dir"]}">
 <head>
 <meta charset="utf-8">
@@ -69,7 +77,8 @@ if (strip) {{
   const [prev, next] = document.querySelectorAll(".carousel .arrow");
   const step = () => strip.firstElementChild.offsetWidth + 16;
   const atEnd = () => Math.abs(strip.scrollLeft) + strip.clientWidth >= strip.scrollWidth - 4;
-  const move = n => atEnd() && n > 0 ? strip.scrollTo({{ left: 0, behavior: calm ? "auto" : "smooth" }}) : strip.scrollBy({{ left: n * step() * (rtl ? -1 : 1), behavior: calm ? "auto" : "smooth" }});
+  const atStart = () => Math.abs(strip.scrollLeft) <= 4;
+  const move = n => n > 0 && atEnd() || n < 0 && atStart() ? strip.scrollTo({{ left: n > 0 ? 0 : (rtl ? -1 : 1) * strip.scrollWidth, behavior: calm ? "auto" : "smooth" }}) : strip.scrollBy({{ left: n * step() * (rtl ? -1 : 1), behavior: calm ? "auto" : "smooth" }});
   const fits = () => prev.hidden = next.hidden = strip.scrollWidth <= strip.clientWidth + 4;
   addEventListener("resize", fits); addEventListener("load", fits); fits();
   let held = false;
@@ -99,7 +108,7 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {{
 </script>
 </body>
 </html>
-""", encoding="utf-8")
+"""), encoding="utf-8")
 
 
 def described(text: str) -> str:
