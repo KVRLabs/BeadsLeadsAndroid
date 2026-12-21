@@ -104,9 +104,11 @@ jobs:
         run: |
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --print-certs "$APK"
 
+      # BeadsLeads.apk too, for a link to the latest release's APK that never goes stale (the website's)
       - name: GitHub release
         run: |
-          gh release create "${{ needs.version.outputs.tag }}" "$APK" \
+          cp "$APK" BeadsLeads.apk
+          gh release create "${{ needs.version.outputs.tag }}" "$APK" BeadsLeads.apk \
             --target "$GITHUB_SHA" --title "BeadsLeads ${{ needs.version.outputs.version }}" --notes-file store/listing/en/whatsnew.txt
 
   appgallery:
