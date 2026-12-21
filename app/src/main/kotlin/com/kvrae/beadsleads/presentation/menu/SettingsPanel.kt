@@ -83,7 +83,7 @@ internal fun SettingsPanel(state: MenuState, send: (MenuIntent) -> Unit) {
     val settings = state.settings
     val tab = state.tab
     val wide = LocalWide.current
-    CandyPanel(stringResource(R.string.settings), tone = Tone.Blue, width = if (wide) 680.dp else 350.dp) {
+    CandyPanel(stringResource(R.string.settings), tone = Tone.Blue, width = if (wide) 680.dp else 350.dp, footer = { BackButton(4, send) }) {
         Tabs(tab) { send(MenuIntent.ShowTab(it)) }
         VSpace(12.dp)
         // Near the height of the tallest tab, so the card hardly moves when they change
@@ -96,7 +96,6 @@ internal fun SettingsPanel(state: MenuState, send: (MenuIntent) -> Unit) {
                 }
             }
         }
-        BackButton(4, send)
     }
 }
 
@@ -123,13 +122,14 @@ private fun GeneralTab(settings: Settings, send: (MenuIntent) -> Unit) {
         second = {
             SwitchTile(1, stringResource(R.string.sound), settings.sound) { send(MenuIntent.SetSound(it)) }
             SwitchTile(2, stringResource(R.string.vibration), settings.vibration) { send(MenuIntent.SetVibration(it)) }
+            SwitchTile(3, stringResource(R.string.tutorial_offer_setting), settings.tutorialOffer) { send(MenuIntent.SetTutorialOffer(it)) }
             CandyButton(
                 stringResource(if (sure) R.string.reset_confirm else R.string.reset_settings),
                 {
                     if (sure) send(MenuIntent.ResetSettings)
                     sure = !sure
                 },
-                Modifier.fillMaxWidth().enter(3), Tone.Red, ButtonSize.Small, Icons.Rounded.Refresh,
+                Modifier.fillMaxWidth().enter(4), Tone.Red, ButtonSize.Small, Icons.Rounded.Refresh,
             )
         },
     )
@@ -239,7 +239,7 @@ private fun Tabs(tab: SettingsTab, onPick: (SettingsTab) -> Unit) {
 }
 
 @Composable
-private fun SwitchTile(i: Int, label: String, on: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
+internal fun SwitchTile(i: Int, label: String, on: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
     val feedback = LocalFeedback.current
     val x by animateDpAsState(if (on) 34.dp else 4.dp, spring(0.55f, 600f), label = "thumb")
     Tile(i) {

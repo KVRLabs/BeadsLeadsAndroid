@@ -155,8 +155,46 @@ class MenuViewModelTest {
 
     @Test
     fun `play asks for the game`() = runTest(main.dispatcher) {
+        settings.settings.value = Settings(tutorialOffer = false)
+        vm.state
+        runCurrent()
         vm.send(MenuIntent.Play(Mode.VsCpu, Level.Hard))
         assertEquals(MenuEffect.StartGame(Mode.VsCpu, Level.Hard), vm.effects.first())
+    }
+
+    @Test
+    fun `the tutorial is suggested before a game, and once seen it isn't again`() = runTest(main.dispatcher) {
+        val play = MenuIntent.Play(Mode.VsCpu, Level.Hard)
+        vm.send(play)
+        assertEquals(play, vm.state.value.offer)
+
+        vm.send(MenuIntent.Learn)
+        assertEquals(MenuEffect.Learn, vm.effects.first())
+        runCurrent()
+        assertEquals(null, vm.state.value.offer)
+        assertFalse(settings.settings.value.tutorialOffer)
+    }
+
+    @Test
+    fun `skipping the tutorial plays the game asked for, and the next game starts without asking`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.PlayTogether("Lina", "Sami"))
+        vm.send(MenuIntent.SkipTutorial)
+        assertEquals(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal), vm.effects.first())
+        runCurrent()
+        assertFalse(settings.settings.value.tutorialOffer)
+
+        vm.send(MenuIntent.Play(Mode.VsCpu, Level.Easy))
+        assertEquals(null, vm.state.value.offer)
+        assertEquals(MenuEffect.StartGame(Mode.VsCpu, Level.Easy), vm.effects.first())
+    }
+
+    @Test
+    fun `closing the suggestion keeps it for next time`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Play(Mode.VsCpu))
+        vm.send(MenuIntent.CloseOffer)
+        runCurrent()
+        assertEquals(null, vm.state.value.offer)
+        assertTrue(settings.settings.value.tutorialOffer)
     }
 
     @Test

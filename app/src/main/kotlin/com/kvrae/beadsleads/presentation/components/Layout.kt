@@ -23,13 +23,18 @@ import androidx.compose.ui.unit.dp
 /** The screen is wider than tall and short (a phone on its side): cards lay out in two columns */
 val LocalWide = compositionLocalOf { false }
 
-/** Centred inside the safe area, scrolling when the screen is too short */
+/**
+ * Centred inside the safe area, scrolling when the screen is too short. Without [scroll], the content gets the
+ * screen's height at most, for a card that scrolls inside itself.
+ */
 @Composable
-fun ScrollCentered(content: @Composable () -> Unit) {
+fun ScrollCentered(scroll: Boolean = true, content: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         CompositionLocalProvider(LocalWide provides (maxWidth > maxHeight && maxHeight < 560.dp)) {
             Box(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 20.dp, vertical = 12.dp),
+                Modifier.fillMaxSize()
+                    .then(if (scroll) Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight) else Modifier)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
                 Alignment.Center,
             ) { content() }
         }

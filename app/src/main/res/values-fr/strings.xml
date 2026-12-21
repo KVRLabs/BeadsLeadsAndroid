@@ -114,7 +114,7 @@
     <string name="waiting">ATTEND</string>
     <string name="who_starts">QUI COMMENCE ?</string>
     <string name="seconds_left">Secondes restantes : %1$d</string>
-    <string name="drag_hint">Fais glisser une perle sur le plateau</string>
+    <string name="drag_hint">Glisse une perle, ou touche-la puis un point</string>
     <string name="slide_hint">Déplace une perle vers un point libre voisin</string>
     <string name="stuck_hint">Cette perle est coincée : essaies-en une autre</string>
     <string name="place_first">Pose d\'abord toutes tes perles</string>
@@ -221,6 +221,7 @@
     <string name="fair_start_note">Aucun joueur ne pose sa première perle au centre, le CPU non plus. Sans erreur, c\'est match nul.</string>
     <string name="fair_start_hint">Première perle : partout sauf au centre</string>
     <string name="fair_start_notice">Départ équitable : pas au centre</string>
+    <string name="fair_start_on">Départ équitable activé</string>
     <string name="marks">SIGNES SUR LES PERLES</string>
     <string name="marks_note">Un rond et une croix, pour les distinguer sans les couleurs.</string>
     <string name="share">Partager une image</string>
@@ -253,4 +254,10 @@
     <string name="power_used">Déjà utilisé dans cette partie</string>
     <string name="power_no_use">Inutilisable pour l\'instant</string>
     <string name="power_no_line">Un pouvoir ne peut pas finir une ligne</string>
+    <string name="tutorial_offer_title">NOUVEAU ?</string>
+    <string name="tutorial_offer_text">Le tutoriel te montre, sur le vrai plateau, comment poser tes perles, les faire glisser et les aligner.</string>
+    <string name="tutorial_offer_learn">MONTRE-MOI</string>
+    <string name="tutorial_offer_skip">PASSER</string>
+    <string name="tutorial_offer_note">Passe-le et on ne te le proposera plus. Le tutoriel reste dans le menu, sous ?.</string>
+    <string name="tutorial_offer_setting">Proposer le tutoriel</string>
 </resources>

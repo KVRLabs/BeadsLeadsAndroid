@@ -11,6 +11,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,8 +33,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,14 +45,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -61,10 +67,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -273,7 +279,12 @@ fun RoundButton(icon: ImageVector, label: String, onClick: () -> Unit, modifier:
 
 /** A cream card with its title on a ribbon across the top edge: every menu panel and dialog */
 @Composable
-fun CandyPanel(title: String, modifier: Modifier = Modifier, tone: Tone = Tone.Yellow, width: Dp = 330.dp, content: @Composable ColumnScope.() -> Unit) {
+fun CandyPanel(
+    title: String, modifier: Modifier = Modifier, tone: Tone = Tone.Yellow, width: Dp = 330.dp,
+    /** Kept at the bottom of the card. With one, what is above it scrolls when the card is taller than the room. */
+    footer: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val shown = remember { Animatable(0f) }
     LaunchedEffect(Unit) { shown.animateTo(1f, spring(0.6f, Spring.StiffnessMedium)) }
     // The ribbon is as tall in every language, and grows with the phone's text size, as does the room under it
@@ -293,8 +304,18 @@ fun CandyPanel(title: String, modifier: Modifier = Modifier, tone: Tone = Tone.Y
         Column(
             Modifier.padding(top = 26.dp).fillMaxWidth().candyCard().padding(start = 22.dp, end = 22.dp, top = line + 11.dp, bottom = 22.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            content = content,
-        )
+        ) {
+            if (footer == null) content()
+            else {
+                val scroll = rememberScrollState()
+                Column(
+                    Modifier.weight(1f, fill = false).fadingEdges(scroll).verticalScroll(scroll),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    content = content,
+                )
+                footer()
+            }
+        }
         Box(
             Modifier
                 .height(line + 20.dp)
@@ -305,6 +326,15 @@ fun CandyPanel(title: String, modifier: Modifier = Modifier, tone: Tone = Tone.Y
         ) { InkText(title, 26.sp) }
     }
 }
+
+/** What scrolls fades out at an edge where there is more, so a cut-off row reads as "keep going" */
+private fun Modifier.fadingEdges(scroll: ScrollState, edge: Dp = 28.dp) = graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+    .drawWithContent {
+        drawContent()
+        val e = edge.toPx()
+        if (scroll.canScrollBackward) drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = e), blendMode = BlendMode.DstIn)
+        if (scroll.canScrollForward) drawRect(Brush.verticalGradient(0f to Color.Black, 1f to Color.Transparent, startY = size.height - e, endY = size.height), blendMode = BlendMode.DstIn)
+    }
 
 // ---------- Beads ----------
 

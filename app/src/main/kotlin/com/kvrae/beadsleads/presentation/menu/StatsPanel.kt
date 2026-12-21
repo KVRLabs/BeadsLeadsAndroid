@@ -61,7 +61,7 @@ internal fun StatsPanel(stats: Stats, send: (MenuIntent) -> Unit) {
             }
         }
     }
-    CandyPanel(stringResource(R.string.stats), width = if (LocalWide.current) 640.dp else 330.dp) {
+    CandyPanel(stringResource(R.string.stats), width = if (LocalWide.current) 640.dp else 330.dp, footer = { BackButton(8, send) }) {
         Note(stringResource(R.string.against_cpu), Modifier.enter(0))
         VSpace(12.dp)
         Halves(
@@ -109,6 +109,5 @@ internal fun StatsPanel(stats: Stats, send: (MenuIntent) -> Unit) {
                 }
             },
         )
-        BackButton(8, send)
     }
 }

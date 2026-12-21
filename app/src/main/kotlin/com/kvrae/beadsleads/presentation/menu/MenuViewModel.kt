@@ -44,14 +44,26 @@ class MenuViewModel(
             MenuIntent.Refresh -> reduce { copy(puzzleSolved = puzzles.lastDay == today()) }
             is MenuIntent.ShowTab -> reduce { copy(tab = intent.tab) }
             MenuIntent.Back -> reduce { show(parent) }
-            is MenuIntent.Play -> emit(MenuEffect.StartGame(intent.mode, intent.level, now.settings.firstTo, now.arcade))
+            is MenuIntent.Play -> play(intent)
             is MenuIntent.PlayTogether -> {
                 change { it.copy(nameOne = tidy(intent.one), nameTwo = tidy(intent.two)) }
-                emit(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal, now.settings.firstTo, now.arcade))
+                play(intent)
             }
+            MenuIntent.SkipTutorial -> {
+                val asked = now.offer
+                reduce { copy(offer = null) }
+                change { it.copy(tutorialOffer = false) }
+                if (asked != null) start(asked)
+            }
+            MenuIntent.CloseOffer -> reduce { copy(offer = null) }
             is MenuIntent.SolvePuzzle -> emit(MenuEffect.SolvePuzzle(intent.number))
             is MenuIntent.SetFirstTo -> change { it.copy(firstTo = intent.wins) }
-            MenuIntent.Learn -> emit(MenuEffect.Learn)
+            // Seen once, it needn't be suggested again
+            MenuIntent.Learn -> {
+                reduce { copy(offer = null) }
+                change { it.copy(tutorialOffer = false) }
+                emit(MenuEffect.Learn)
+            }
             MenuIntent.Continue -> now.unfinished?.let { emit(MenuEffect.ContinueGame(it)) }
             is MenuIntent.SetSound -> change { it.copy(sound = intent.on) }
             is MenuIntent.SetVibration -> change { it.copy(vibration = intent.on) }
@@ -65,8 +77,22 @@ class MenuViewModel(
             is MenuIntent.SetFairStart -> change { it.copy(fairStart = intent.on) }
             is MenuIntent.SetMarks -> change { it.copy(marks = intent.on) }
             is MenuIntent.SetUndo -> change { it.copy(undo = intent.on) }
+            is MenuIntent.SetTutorialOffer -> change { it.copy(tutorialOffer = intent.on) }
             MenuIntent.ResetSettings -> change { Settings(language = it.language, nameOne = it.nameOne, nameTwo = it.nameTwo) }
             MenuIntent.ResetStats -> viewModelScope.launch { stats.update { Stats() } }
+        }
+    }
+
+    /** The game asked for, or first the tutorial suggested */
+    private fun play(intent: MenuIntent) {
+        if (now.settings.tutorialOffer) reduce { copy(offer = intent) } else start(intent)
+    }
+
+    private fun start(intent: MenuIntent) {
+        when (intent) {
+            is MenuIntent.Play -> emit(MenuEffect.StartGame(intent.mode, intent.level, now.settings.firstTo, now.arcade))
+            is MenuIntent.PlayTogether -> emit(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal, now.settings.firstTo, now.arcade))
+            else -> Unit
         }
     }
 

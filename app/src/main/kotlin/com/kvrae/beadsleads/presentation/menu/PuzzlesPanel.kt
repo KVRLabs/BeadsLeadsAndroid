@@ -48,7 +48,7 @@ import com.kvrae.beadsleads.presentation.theme.Tone
 @Composable
 internal fun PuzzlesPanel(state: MenuState, send: (MenuIntent) -> Unit) {
     val wide = LocalWide.current
-    CandyPanel(stringResource(R.string.puzzles), tone = Tone.Blue, width = if (wide) 640.dp else 340.dp) {
+    CandyPanel(stringResource(R.string.puzzles), tone = Tone.Blue, width = if (wide) 640.dp else 340.dp, footer = { BackButton(4, send) }) {
         CandyButton(
             stringResource(if (state.puzzleSolved) R.string.puzzle_done else R.string.daily_puzzle), { send(MenuIntent.SolvePuzzle()) },
             Modifier.fillMaxWidth().enter(1), if (state.puzzleSolved) Tone.Cream else Tone.Green, if (state.puzzleSolved) ButtonSize.Medium else ButtonSize.Large,
@@ -70,7 +70,6 @@ internal fun PuzzlesPanel(state: MenuState, send: (MenuIntent) -> Unit) {
                 }
             }
         }
-        BackButton(4, send)
     }
 }
 

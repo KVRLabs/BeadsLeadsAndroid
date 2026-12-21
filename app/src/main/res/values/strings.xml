@@ -126,7 +126,7 @@
     <string name="who_starts">WHO STARTS?</string>
     <string name="seconds_left">Seconds left: %1$d</string>
 
-    <string name="drag_hint">Drag a bead onto the board</string>
+    <string name="drag_hint">Drag a bead, or tap it then a point</string>
     <string name="slide_hint">Slide a bead to a free point next to it</string>
     <string name="stuck_hint">That bead is boxed in: try another one</string>
     <string name="place_first">Place the beads from your tray first</string>
@@ -235,6 +235,7 @@
     <string name="fair_start_note">Nobody\'s first bead can go in the center, not even the CPU\'s. Perfect play is then a draw.</string>
     <string name="fair_start_hint">First bead: anywhere but the center</string>
     <string name="fair_start_notice">Fair start: not in the center</string>
+    <string name="fair_start_on">Fair start is on</string>
     <string name="marks">MARKS ON BEADS</string>
     <string name="marks_note">A ring and a cross, to tell them apart without colors.</string>
     <string name="share">Share a picture</string>
@@ -266,4 +267,10 @@
     <string name="power_used">Already used in this game</string>
     <string name="power_no_use">No use for it right now</string>
     <string name="power_no_line">A power can\'t finish a line</string>
+    <string name="tutorial_offer_title">NEW HERE?</string>
+    <string name="tutorial_offer_text">The tutorial shows you, on the real board, how to place your beads, slide them and line them up.</string>
+    <string name="tutorial_offer_learn">SHOW ME HOW</string>
+    <string name="tutorial_offer_skip">SKIP</string>
+    <string name="tutorial_offer_note">Skip it and this won\'t be asked again. The tutorial stays in the menu under ?.</string>
+    <string name="tutorial_offer_setting">Suggest the tutorial</string>
 </resources>

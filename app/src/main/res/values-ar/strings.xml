@@ -114,7 +114,7 @@
     <string name="waiting">ينتظر</string>
     <string name="who_starts">من يبدأ؟</string>
     <string name="seconds_left">الثواني المتبقية: %1$d</string>
-    <string name="drag_hint">اسحب خرزة إلى اللوح</string>
+    <string name="drag_hint">اسحب خرزة، أو المسها ثم المس نقطة</string>
     <string name="slide_hint">انقل خرزة إلى نقطة مجاورة فارغة</string>
     <string name="stuck_hint">هذه الخرزة محاصرة: جرّب غيرها</string>
     <string name="place_first">ضع كل خرزاتك أولًا</string>
@@ -224,6 +224,7 @@
     <string name="fair_start_note">لا يضع أي لاعب خرزته الأولى في المركز، ولا الحاسوب. واللعب المثالي ينتهي بالتعادل.</string>
     <string name="fair_start_hint">الخرزة الأولى: أي نقطة عدا المركز</string>
     <string name="fair_start_notice">بداية عادلة: ليس في المركز</string>
+    <string name="fair_start_on">البداية العادلة مفعّلة</string>
     <string name="marks">علامات على الخرز</string>
     <string name="marks_note">دائرة وعلامة ×، للتمييز بينها دون الألوان.</string>
     <string name="share">مشاركة صورة</string>
@@ -259,4 +260,10 @@
     <string name="power_used">استُعملت في هذه المباراة</string>
     <string name="power_no_use">لا يمكن استعمالها الآن</string>
     <string name="power_no_line">لا يمكن لقدرة أن تكمل خطًا</string>
+    <string name="tutorial_offer_title">جديد هنا؟</string>
+    <string name="tutorial_offer_text">يريك الدرس التعليمي، على اللوح نفسه، كيف تضع خرزاتك وتحرّكها وترتّبها في صف.</string>
+    <string name="tutorial_offer_learn">علّمني</string>
+    <string name="tutorial_offer_skip">تخطَّ</string>
+    <string name="tutorial_offer_note">إن تخطّيته فلن نقترحه عليك مجددًا. يبقى الدرس في القائمة تحت علامة ؟.</string>
+    <string name="tutorial_offer_setting">اقتراح الدرس التعليمي</string>
 </resources>

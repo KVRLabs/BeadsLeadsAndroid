@@ -19,14 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.kvrae.beadsleads.presentation.components.beadTrio
+import com.kvrae.beadsleads.R
 import com.kvrae.beadsleads.presentation.components.scene
 import com.kvrae.beadsleads.presentation.feedback.LocalFeedback
 import com.kvrae.beadsleads.presentation.feedback.rememberFeedback
@@ -126,8 +129,10 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
     BackHandler(state.screen == Screen.Tutorial) { tutorial.send(TutorialIntent.Leave) }
     BackHandler(state.screen == Screen.Puzzle) { puzzle.send(PuzzleIntent.Leave) }
     BackHandler(state.screen == Screen.Menu && menuState.panel != MenuPanel.Main) { menu.send(MenuIntent.Back) }
+    // After the one above, so it's asked first
+    BackHandler(state.screen == Screen.Menu && menuState.offer != null) { menu.send(MenuIntent.CloseOffer) }
 
-    // The wipe: a disc with the three beads grows over the old screen, the new one takes its place, and the disc shrinks away
+    // The wipe: a disc with the game's logo grows over the old screen, the new one takes its place, and the disc shrinks away
     var shown by remember { mutableStateOf(state.screen) }
     val wipe = remember { Animatable(0f) }
     LaunchedEffect(state.screen) {
@@ -135,7 +140,8 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
             wipe.animateTo(1f, tween(290, easing = FastOutSlowInEasing))
             shown = state.screen
         }
-        wipe.animateTo(0f, tween(290, delayMillis = 40, easing = FastOutSlowInEasing))
+        // Held a moment, so the logo is seen
+        wipe.animateTo(0f, tween(290, delayMillis = 140, easing = FastOutSlowInEasing))
     }
 
     val view = LocalView.current
@@ -160,13 +166,21 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
                     Screen.Puzzle -> PuzzleScreen(puzzleState, puzzle::send)
                 }
                 if (wipe.value > 0f) {
-                    val beads = LocalBeads.current
+                    val logo = painterResource(R.drawable.logo)
                     Canvas(Modifier.fillMaxSize()) {
                         // Grown until it covers the corners
                         val radius = wipe.value * 1.1f * hypot(size.width, size.height) / 2
                         drawCircle(Candy.Ink, radius)
                         drawCircle(Candy.Yellow, (radius - 10.dp.toPx()).coerceAtLeast(0f))
-                        beadTrio(size.minDimension * 0.6f * wipe.value, listOf(beads.one, Candy.Cream, beads.two))
+                        // The logo pops up once the disc is wide enough to hold it, with a small overshoot
+                        val pop = ((wipe.value - 0.3f) / 0.7f).coerceIn(0f, 1f).let { 1 - (1 - it) * (1 - it) * (1 - 2.2f * it) }
+                        val width = minOf(size.width * 0.72f, 300.dp.toPx(), radius * 1.5f) * pop
+                        if (width > 0f) {
+                            val logoSize = Size(width, width * logo.intrinsicSize.height / logo.intrinsicSize.width)
+                            translate(center.x - logoSize.width / 2, center.y - logoSize.height / 2) {
+                                with(logo) { draw(logoSize, alpha = pop.coerceIn(0f, 1f)) }
+                            }
+                        }
                     }
                 }
             }
