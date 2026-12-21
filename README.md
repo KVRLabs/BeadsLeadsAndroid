@@ -5,11 +5,23 @@
 A quick strategy board game for Android: three beads each, get them in a line before the other player does.
 This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](https://github.com/KvRae/Beads-Leads).
 
+**Get it on [HUAWEI AppGallery](https://appgallery.huawei.com/app/C120296817)**, or download the APK from the
+[latest release](https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest). Google Play is coming soon.
+
+<p align="center">
+<img src="store/screenshots/en/1-game.png" alt="Line up three to win" width="260">
+<img src="store/screenshots/en/2-arcade.png" alt="Arcade: three powers" width="260">
+<img src="store/screenshots/en/3-puzzles.png" alt="A new puzzle every day" width="260">
+<img src="store/screenshots/en/4-learn.png" alt="Learn by playing" width="260">
+<img src="store/screenshots/en/5-looks.png" alt="Play a friend, your way" width="260">
+<img src="store/screenshots/en/6-achievements.png" alt="Unlock achievements" width="260">
+</p>
+
 ## The game
 
 - Place your three beads on the board, then slide them along the lines. Beads can't jump.
 - Three in a row, column or diagonal wins. The same position three times is a draw.
-- Play the CPU on three levels, or a friend on the same phone.
+- Play the bot on three levels, or a friend on the same phone.
 - Single games, or a match to 3 or 5 wins. Two players can enter their names.
 - A daily puzzle: win in 2 to 5 moves against the best defense, and keep your days in a row going. The puzzles are found on the phone, in the solved game.
 - All 71 puzzles in a list by difficulty, with a star for each one solved without a mistake.
@@ -58,6 +70,9 @@ from the `store-website` branch.
 
 No bitmaps: the backgrounds, the board and the beads are drawn in code (`components/Scenery.kt`), and the logo and
 icon are vectors. The sounds are short synthesized tones.
+
+The store screenshots in `store/screenshots` are the app's real screens on cards with their captions, in the three
+languages. They're made again by two commands: see [store/screenshots/README.md](store/screenshots/README.md).
 
 ## Credits
 

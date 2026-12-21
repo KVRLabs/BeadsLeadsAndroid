@@ -3,21 +3,31 @@
 The store texts come from store/listing and the policies from site/privacy, so each is written once.
 """
 import html
+import re
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "_site"
-# Each store and the game's page there, once it is published: until then it is listed as coming soon
-STORES = {"Google Play": "", "HUAWEI AppGallery": "https://appgallery.huawei.com/app/C120296817"}
-VERSION = "2.1.0"  # The GitHub release to download
-APK = f"https://github.com/KVRLabs/BeadsLeadsAndroid/releases/download/v{VERSION}/BeadsLeads-{VERSION}.apk"
+# Each store, its logo in site/icons and the game's page there, once it is published: until then it is listed as coming soon
+STORES = {
+    "HUAWEI AppGallery": ("appgallery", "https://appgallery.huawei.com/app/C120296817"),
+    "Google Play": ("googleplay", ""),
+}
+# The latest GitHub release's APK: every release also carries it as BeadsLeads.apk, so this link never goes stale
+APK = "https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest/download/BeadsLeads.apk"
 
 TEXT = {
-    "en": dict(name="English", dir="ltr", home="Home", privacy="Privacy policy", soon="Available soon on", get="Get it on {store}", apk="Download APK", about="Version {v} · 1.5 MB · Android 8.0 or newer", shots="Screenshots", video="Watch the video", by="Made by KVR Lab"),
-    "fr": dict(name="Français", dir="ltr", home="Accueil", privacy="Politique de confidentialité", soon="Bientôt disponible sur", get="Disponible sur {store}", apk="Télécharger l'APK", about="Version {v} · 1,5 Mo · Android 8.0 ou plus", shots="Captures d'écran", video="Voir la vidéo", by="Créé par KVR Lab"),
-    "ar": dict(name="العربية", dir="rtl", home="الرئيسية", privacy="سياسة الخصوصية", soon="متوفرة قريبًا على", get="حمّلها من {store}", apk="تنزيل ملف APK", about="الإصدار {v} · ‏1.5 ميغابايت · Android 8.0 أو أحدث", shots="صور من اللعبة", video="شاهد الفيديو", by="من KVR Lab"),
+    "en": dict(name="English", dir="ltr", home="Home", privacy="Privacy policy", soon="Available soon on", get="Get it on {store}", apk="Download APK", about="Android 8.0 or newer · English, French and Arabic", shots="Screenshots", video="Watch the video", by="Made by KVR Lab"),
+    "fr": dict(name="Français", dir="ltr", home="Accueil", privacy="Politique de confidentialité", soon="Bientôt disponible sur", get="Disponible sur {store}", apk="Télécharger l'APK", about="Android 8.0 ou plus · anglais, français et arabe", shots="Captures d'écran", video="Voir la vidéo", by="Créé par KVR Lab"),
+    "ar": dict(name="العربية", dir="rtl", home="الرئيسية", privacy="سياسة الخصوصية", soon="متوفرة قريبًا على", get="حمّلها من {store}", apk="تنزيل ملف APK", about="Android 8.0 أو أحدث · بالعربية والفرنسية والإنجليزية", shots="صور من اللعبة", video="شاهد الفيديو", by="من KVR Lab"),
 }
+
+
+def icon(name: str) -> str:
+    """A store's logo, from Simple Icons (CC0), in the text's colour"""
+    path = re.search(r'<path d="([^"]+)"', (ROOT / "site/icons" / f"{name}.svg").read_text()).group(1)
+    return f'<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="{path}"/></svg>'
 
 
 def folder(lang: str, page: str) -> str:
@@ -95,9 +105,9 @@ def main() -> None:
             shutil.copy(shot, assets / lang / shot.name)
         pictures = "".join(f'<img src="{{up}}assets/{lang}/{s.name}" alt="" width="1080" height="1920" loading="lazy">' for s in shots)
         # The stores first, where updates come by themselves; the APK beside them for everyone else
-        stores = "".join(f'<a class="button" href="{html.escape(url)}">{t["get"].format(store=name)}</a>' for name, url in STORES.items() if url)
-        soon = "".join(f'<li dir="ltr">{name}</li>' for name, url in STORES.items() if not url)
-        download = f'<div class="get">{stores}<a class="button{" other" if stores else ""}" href="{APK}">{t["apk"]}</a></div><p class="about">{t["about"].format(v=VERSION)}</p>'
+        stores = "".join(f'<a class="button" href="{html.escape(url)}">{icon(logo)}<span>{t["get"].format(store=name)}</span></a>' for name, (logo, url) in STORES.items() if url)
+        soon = "".join(f'<li dir="ltr">{icon(logo)}<span>{name}</span></li>' for name, (logo, url) in STORES.items() if not url)
+        download = f'<div class="get">{stores}<a class="button{" other" if stores else ""}" href="{APK}">{icon("android")}<span>{t["apk"]}</span></a></div><p class="about">{t["about"]}</p>'
         if soon:
             download += f'<div class="soon"><p>{t["soon"]}</p><ul>{soon}</ul></div>'
         layout(lang, "", "BeadsLeads", short, f"""<header><h1><img src="{{up}}assets/logo.svg" alt="BeadsLeads" width="400" height="312"></h1><p class="tagline">{html.escape(short)}</p>{download}</header>
