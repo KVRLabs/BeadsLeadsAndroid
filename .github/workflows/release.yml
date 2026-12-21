@@ -96,9 +96,16 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOF
 
-      # Each store's build has its own ads and purchases: see the product flavors in app/build.gradle.kts
+      # Each store's build has its own ads and purchases: see the product flavors in app/build.gradle.kts. AppGallery's
+      # shows ads only with its real ad units, from the repository's variables; without them it has none. The variable
+      # RATING_PROMPT=true turns on the store's card to rate the game.
       - name: Test and build the release APKs
+        env:
+          HUAWEI_REWARDED: ${{ vars.HUAWEI_REWARDED }}
+          HUAWEI_INTERSTITIAL: ${{ vars.HUAWEI_INTERSTITIAL }}
+          RATING_PROMPT: ${{ vars.RATING_PROMPT }}
         run: |
+          [[ -n $HUAWEI_REWARDED && -n $HUAWEI_INTERSTITIAL ]] || echo "::warning::No Huawei ad units: AppGallery's APK will show no ads"
           ./gradlew :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:assembleAppgalleryRelease
           cp app/build/outputs/apk/github/release/app-github-release.apk "$APK"
           cp app/build/outputs/apk/appgallery/release/app-appgallery-release.apk "$APPGALLERY_APK"

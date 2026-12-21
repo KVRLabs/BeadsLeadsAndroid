@@ -8,10 +8,12 @@ import com.kvrae.beadsleads.data.achievementRepository
 import com.kvrae.beadsleads.data.adRepository
 import com.kvrae.beadsleads.data.gameRepository
 import com.kvrae.beadsleads.data.puzzleRepository
+import com.kvrae.beadsleads.data.ratingRepository
 import com.kvrae.beadsleads.data.settingsRepository
 import com.kvrae.beadsleads.data.shopRepository
 import com.kvrae.beadsleads.data.statsRepository
 import com.kvrae.beadsleads.domain.ads.AdBreaks
+import com.kvrae.beadsleads.domain.rating.AskForRating
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
 import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.RecordResult
@@ -35,20 +37,25 @@ class AppContainer(context: Application) {
     private val unlock = UnlockAchievements(stats, puzzles, achievements)
     private val today = { LocalDate.now().toEpochDay() }
 
-    /** Debug builds pretend, in every store's build: real ads and purchases are for release builds */
-    val pretend = if (BuildConfig.DEBUG) PretendAds() else null
     private val store = storeServices(context)
-    private val ads = pretend ?: store.ads
-    private val purchases = pretend ?: store.purchases
+
+    /**
+     * What a debug build's store doesn't have, it pretends to: the GitHub build's ads, and "Remove ads" until the
+     * stores sell it. Where a store has ads, its debug build plays the network's test ads.
+     */
+    val pretend = if (BuildConfig.DEBUG && !(store.ads.offered && store.purchases.available)) PretendAds() else null
+    private val ads = pretend?.takeUnless { store.ads.offered } ?: store.ads
+    private val purchases = pretend?.takeUnless { store.purchases.available } ?: store.purchases
     private val adPacing = adRepository(context)
     private val shop = shopRepository(context)
     private val adBreaks = AdBreaks(ads, adPacing, System::currentTimeMillis)
+    private val askForRating = AskForRating(store.rating, ratingRepository(context), stats, System::currentTimeMillis)
 
     val viewModels = viewModelFactory {
         initializer { AppViewModel(settings) }
         initializer { TutorialViewModel(settings) }
         initializer { MenuViewModel(settings, stats, games, puzzles, achievements, unlock, FindPuzzle(), purchases, adPacing, ads, shop, today) }
-        initializer { GameViewModel(settings, stats, games, CpuPlayer(), RecordResult(stats), ReviewGame(), unlock, ads, adBreaks) }
+        initializer { GameViewModel(settings, stats, games, CpuPlayer(), RecordResult(stats), ReviewGame(), unlock, ads, adBreaks, askForRating) }
         initializer { PuzzleViewModel(settings, puzzles, FindPuzzle(), CpuPlayer(), unlock, today) }
     }
 }

@@ -139,6 +139,19 @@ class MenuViewModelTest {
     }
 
     @Test
+    fun `the ad privacy choices show where the network asks for them`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Settings))
+        runCurrent()
+        assertFalse(vm.state.value.adPrivacy)
+        ads.privacyOptions.value = true
+        runCurrent()
+        assertTrue(vm.state.value.adPrivacy)
+        vm.send(MenuIntent.AdPrivacy)
+        runCurrent()
+        assertEquals(1, ads.privacyShown)
+    }
+
+    @Test
     fun `a look of an achievement can be had sooner with ads`() = runTest(main.dispatcher) {
         vm.send(MenuIntent.Open(MenuPanel.Shop))
         runCurrent()

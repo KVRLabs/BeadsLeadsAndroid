@@ -314,6 +314,9 @@
     <string name="ad_missed">No reward this time: the ad didn\'t play to the end.</string>
     <string name="undo_wait_ad">Next undo in %1$d of your turns, or now with an ad</string>
     <string name="hint_wait_ad">Next hint in %1$d of your turns, or now with an ad</string>
+    <string name="ad_privacy">AD PRIVACY</string>
+    <string name="ad_privacy_note">Change what you agreed to about the ads and your data.</string>
+    <string name="ad_privacy_choices">PRIVACY CHOICES</string>
     <string name="remove_ads">REMOVE ADS</string>
     <string name="remove_ads_note">No more ads between games. Ads for an undo or a hint stay your choice.</string>
     <string name="restore_purchase">RESTORE PURCHASE</string>

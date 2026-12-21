@@ -27,6 +27,7 @@ import com.kvrae.beadsleads.domain.model.Stats
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
+import com.kvrae.beadsleads.domain.rating.RatingPacing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
@@ -193,5 +194,13 @@ class DataStoreRepositoriesTest {
         shop.atLeast(BeadColors.Galaxy, 4)
         shop.atLeast(BoardStyle.Neon, 1)
         assertEquals(mapOf(BoardStyle.Neon to 2, BeadColors.Galaxy to 4), shop.watched.first())
+    }
+
+    @Test
+    fun `the rating pacing starts never asked, and keeps each ask`() = runTest {
+        val rating = DataStoreRatingRepository(store)
+        assertEquals(RatingPacing(), rating.pacing.first())
+        rating.update { it.copy(asked = 1, lastAt = 42L) }
+        assertEquals(RatingPacing(1, 42L), rating.pacing.first())
     }
 }

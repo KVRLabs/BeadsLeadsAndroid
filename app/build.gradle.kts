@@ -12,11 +12,23 @@ val keystore = rootProject.file("keystore.properties").takeIf { it.exists() }?.l
     Properties().apply { file.inputStream().use(::load) }
 }
 
+/**
+ * A setting of the build, from a Gradle property (-P, or ~/.gradle/gradle.properties) or the environment (CI's
+ * variables): the real ad units, which release builds need to show ads (debug builds use the networks' test units),
+ * and the flags that turn features on.
+ */
+fun buildSetting(name: String) = providers.gradleProperty(name).orElse(providers.environmentVariable(name)).orNull.orEmpty()
+
+/** Google's sample AdMob app, which shows only test ads */
+val testAdMobApp = "ca-app-pub-3940256099942544~3347511713"
+
 android {
     namespace = "com.kvrae.beadsleads"
     compileSdk = 36
 
     defaultConfig {
+        // Feature flag: the store's own card to rate the game, after a win. Off unless the build turns it on.
+        buildConfigField("boolean", "RATING_PROMPT", "${buildSetting("RATING_PROMPT") == "true"}")
         applicationId = "com.kvrae.beadsleads"
         minSdk = 26
         targetSdk = 36
@@ -37,16 +49,30 @@ android {
     // dependencies under <store>Implementation. The same code and look everywhere else.
     flavorDimensions += "store"
     productFlavors {
-        // Google Play
-        create("play") { dimension = "store" }
-        // AppGallery, for phones without Google's services
-        create("appgallery") { dimension = "store" }
+        // Google Play: AdMob
+        create("play") {
+            dimension = "store"
+            buildConfigField("String", "REWARDED_AD", "\"${buildSetting("ADMOB_REWARDED")}\"")
+            buildConfigField("String", "INTERSTITIAL_AD", "\"${buildSetting("ADMOB_INTERSTITIAL")}\"")
+        }
+        // AppGallery, for phones without Google's services: Huawei's Ads Kit
+        create("appgallery") {
+            dimension = "store"
+            buildConfigField("String", "REWARDED_AD", "\"${buildSetting("HUAWEI_REWARDED")}\"")
+            buildConfigField("String", "INTERSTITIAL_AD", "\"${buildSetting("HUAWEI_INTERSTITIAL")}\"")
+            proguardFile("proguard-huawei.pro")
+        }
         // The APK on GitHub releases and the website: no ads, and nothing to buy
         create("github") { dimension = "store" }
     }
 
     buildTypes {
+        // AdMob's app, in the manifest of Google Play's build: the real one in a release build that has it
+        debug {
+            manifestPlaceholders["admobAppId"] = testAdMobApp
+        }
         release {
+            manifestPlaceholders["admobAppId"] = buildSetting("ADMOB_APP_ID").ifBlank { testAdMobApp }
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
@@ -105,4 +131,10 @@ dependencies {
     testImplementation(libs.androidx.compose.ui.test.junit4)
     testImplementation(libs.robolectric)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+
+    // Each store's ad network, in its build only
+    "playImplementation"(libs.play.ads)
+    "playImplementation"(libs.play.ump)
+    "playImplementation"(libs.play.review)
+    "appgalleryImplementation"(libs.huawei.ads)
 }

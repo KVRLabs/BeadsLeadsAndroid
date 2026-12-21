@@ -9,6 +9,11 @@ datastore = "1.1.1"
 coroutines = "1.8.1"
 junit = "4.13.2"
 robolectric = "4.16.1"
+# The newest whose Kotlin metadata Kotlin 2.1 reads: 25.3 and up need Kotlin 2.3
+playAds = "25.2.0"
+ump = "4.0.0"
+huaweiAds = "13.4.92.300"
+playReview = "2.0.2"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -26,6 +31,10 @@ kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-c
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 junit = { module = "junit:junit", version.ref = "junit" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
+play-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playAds" }
+play-ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
+huawei-ads = { module = "com.huawei.hms:ads-lite", version.ref = "huaweiAds" }
+play-review = { module = "com.google.android.play:review", version.ref = "playReview" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

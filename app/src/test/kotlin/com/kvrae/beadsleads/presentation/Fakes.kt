@@ -4,6 +4,9 @@ import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.ads.Ads
 import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.domain.model.Achievement
+import com.kvrae.beadsleads.domain.rating.Rating
+import com.kvrae.beadsleads.domain.rating.RatingPacing
+import com.kvrae.beadsleads.domain.rating.RatingRepository
 import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
@@ -71,6 +74,23 @@ class FakeAds(ready: Boolean = true, var earns: Boolean = true, override val off
     override suspend fun interstitial() {
         between++
     }
+    override val privacyOptions = MutableStateFlow(false)
+    var privacyShown = 0
+    override suspend fun showPrivacyOptions() {
+        privacyShown++
+    }
+}
+
+class FakeRating : Rating {
+    var asked = 0
+    override suspend fun ask() {
+        asked++
+    }
+}
+
+class FakeRatingPacing : RatingRepository {
+    override val pacing = MutableStateFlow(RatingPacing())
+    override suspend fun update(change: (RatingPacing) -> RatingPacing) = pacing.update(change)
 }
 
 class FakeShop : ShopRepository {

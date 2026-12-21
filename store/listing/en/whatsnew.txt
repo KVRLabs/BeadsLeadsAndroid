@@ -1,8 +1,4 @@
-• Arcade mode with powers, taught in the tutorial
-• A daily puzzle and a collection of puzzles
-• Achievements and match history
-• A harder bot, offered from the pause menu and after a game
-• Beads that can move are highlighted
-• Choose the level when you restart
-• Share your results
-• Screen readers can now find the beads
+• A shop with six new animated looks: Galaxy and Magma beads, Neon and Crystal boards, Fireflies and Starfall backgrounds
+• On Google Play and AppGallery: watch a short ad, if you like, to unlock a look sooner or skip the wait for an undo or a hint
+• In the version from GitHub, challenges win the animated looks
+• A locked look in Settings says how to unlock it

@@ -53,6 +53,8 @@ data class MenuState(
     /** The look an ad is playing for */
     val watchingFor: Look? = null,
     val shopNote: ShopNote? = null,
+    /** The ad network asks for a way to change the ad privacy choices */
+    val adPrivacy: Boolean = false,
 ) {
     /** Where Back goes */
     val parent get() = when (panel) {
@@ -115,6 +117,8 @@ sealed interface MenuIntent {
     /** An unlocked look, from the shop */
     data class Use(val look: Look) : MenuIntent
 
+    /** The ad network's form for the ad privacy choices */
+    data object AdPrivacy : MenuIntent
     data object RemoveAds : MenuIntent
     data object RestorePurchase : MenuIntent
 

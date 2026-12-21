@@ -54,6 +54,7 @@ class MenuViewModel(
         viewModelScope.launch { ads.pacing.collect { reduce { copy(adFree = it.adFree) } } }
         viewModelScope.launch { shop.watched.collect { reduce { copy(watched = it) } } }
         viewModelScope.launch { rewards.canReward.collect { reduce { copy(adsReady = it) } } }
+        viewModelScope.launch { rewards.privacyOptions.collect { reduce { copy(adPrivacy = it) } } }
         // Without ads, challenges unlock the exclusive looks. Kept once reached, even if the stats are cleared.
         if (!rewards.offered) viewModelScope.launch {
             combine(stats.stats, puzzles.progress, ::Pair).collect { (stats, progress) ->
@@ -113,6 +114,7 @@ class MenuViewModel(
                 is BoardStyle -> send(MenuIntent.SetBoard(look))
                 is Background -> send(MenuIntent.SetBackground(look))
             }
+            MenuIntent.AdPrivacy -> viewModelScope.launch { rewards.showPrivacyOptions() }
             MenuIntent.RemoveAds -> ask(PurchaseNote.Failed) { purchases.removeAds() }
             MenuIntent.RestorePurchase -> ask(PurchaseNote.NothingToRestore) { purchases.owned() }
         }

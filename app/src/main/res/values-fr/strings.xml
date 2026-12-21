@@ -301,6 +301,9 @@
     <string name="ad_missed">Pas de récompense cette fois : la pub ne s\'est pas terminée.</string>
     <string name="undo_wait_ad">Tours avant de pouvoir annuler : %1$d, ou tout de suite avec une pub</string>
     <string name="hint_wait_ad">Tours avant le prochain indice : %1$d, ou tout de suite avec une pub</string>
+    <string name="ad_privacy">CONFIDENTIALITÉ DES PUBS</string>
+    <string name="ad_privacy_note">Change ce que tu as accepté pour les pubs et tes données.</string>
+    <string name="ad_privacy_choices">MES CHOIX</string>
     <string name="remove_ads">RETIRER LES PUBS</string>
     <string name="remove_ads_note">Plus de pubs entre les parties. Les pubs pour annuler ou pour un indice restent ton choix.</string>
     <string name="restore_purchase">RESTAURER L\'ACHAT</string>

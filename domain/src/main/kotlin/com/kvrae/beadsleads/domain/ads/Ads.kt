@@ -19,6 +19,12 @@ interface Ads {
 
     /** Plays an ad between games if one has loaded, and returns once it is closed */
     suspend fun interstitial()
+
+    /** The player must be able to change their ad privacy choices: in the EU, for one */
+    val privacyOptions: Flow<Boolean> get() = flowOf(false)
+
+    /** The network's form for those choices, returning once it is closed */
+    suspend fun showPrivacyOptions() = Unit
 }
 
 /** A build without ads: nothing is offered, and nothing plays */
