@@ -14,9 +14,9 @@ import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
-import com.kvrae.beadsleads.domain.model.achievement
+import com.kvrae.beadsleads.domain.model.isUnlocked
 
-enum class MenuPanel { Main, Modes, Arcade, Level, Players, Puzzles, Settings, Stats, Achievements }
+enum class MenuPanel { Main, Modes, Arcade, Level, Players, Puzzles, Settings, Stats, Achievements, Shop }
 enum class SettingsTab { General, Game, Look }
 
 data class MenuState(
@@ -44,6 +44,15 @@ data class MenuState(
     val buying: Boolean = false,
     /** How the last purchase or restore went */
     val purchaseNote: PurchaseNote? = null,
+    /** The ads watched for each look in the shop */
+    val watched: Map<Look, Int> = emptyMap(),
+    /** This build has ads at all */
+    val adsOffered: Boolean = false,
+    /** A rewarded ad has loaded */
+    val adsReady: Boolean = false,
+    /** The look an ad is playing for */
+    val watchingFor: Look? = null,
+    val shopNote: ShopNote? = null,
 ) {
     /** Where Back goes */
     val parent get() = when (panel) {
@@ -56,10 +65,17 @@ data class MenuState(
         arcade = panel == MenuPanel.Arcade || arcade && (panel == MenuPanel.Level || panel == MenuPanel.Players),
     )
 
-    fun canUse(look: Look) = look.achievement.let { it == null || it in unlocked }
+    fun canUse(look: Look) = look.isUnlocked(unlocked, watched)
+
+    fun inUse(look: Look) = look == settings.beadColors || look == settings.board || look == settings.background
 }
 
 enum class PurchaseNote { Failed, NothingToRestore }
+
+/** What came of the last ad for [look] */
+data class ShopNote(val look: Look, val kind: Kind) {
+    enum class Kind { Unlocked, Missed, NoAd }
+}
 
 sealed interface MenuIntent {
     data class Open(val panel: MenuPanel) : MenuIntent
@@ -93,6 +109,11 @@ sealed interface MenuIntent {
     data class SetMarks(val on: Boolean) : MenuIntent
     data class SetUndo(val on: Boolean) : MenuIntent
     data class SetTutorialOffer(val on: Boolean) : MenuIntent
+
+    /** An ad towards [look] */
+    data class WatchFor(val look: Look) : MenuIntent
+    /** An unlocked look, from the shop */
+    data class Use(val look: Look) : MenuIntent
 
     data object RemoveAds : MenuIntent
     data object RestorePurchase : MenuIntent

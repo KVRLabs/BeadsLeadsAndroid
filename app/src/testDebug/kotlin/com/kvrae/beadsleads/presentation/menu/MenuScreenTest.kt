@@ -9,6 +9,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kvrae.beadsleads.domain.ads.NoPurchases
+import com.kvrae.beadsleads.domain.ads.NoAds
+import com.kvrae.beadsleads.presentation.FakeShop
 import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.FakeAchievements
@@ -62,7 +64,7 @@ class MenuScreenTest {
         val stats = FakeStats()
         val puzzles = FakePuzzles()
         val achievements = FakeAchievements()
-        val vm = MenuViewModel(FakeSettings(), stats, FakeGames(), puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(), NoPurchases, FakeAdPacing()) { 0L }
+        val vm = MenuViewModel(FakeSettings(), stats, FakeGames(), puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(), NoPurchases, FakeAdPacing(), NoAds, FakeShop()) { 0L }
         compose.setContent {
             val state by vm.state.collectAsStateWithLifecycle()
             MenuScreen(state, vm::send)

@@ -51,7 +51,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
-import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
@@ -60,6 +59,7 @@ import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.achievement
+import com.kvrae.beadsleads.domain.model.challenge
 import com.kvrae.beadsleads.presentation.components.ButtonSize
 import com.kvrae.beadsleads.presentation.components.CandyButton
 import com.kvrae.beadsleads.presentation.components.CandyPanel
@@ -211,17 +211,21 @@ private fun LookTab(state: MenuState, send: (MenuIntent) -> Unit) {
     )
 }
 
-/** Looks still locked show a lock, and say what unlocks them when tapped */
+/** Looks still locked show a lock, and say what unlocks them when tapped: an achievement, or the shop */
 @Composable
 private fun <T : Look> LookTile(i: Int, label: Int, looks: List<T>, value: T, perRow: Int, state: MenuState, onChange: (T) -> Unit) {
-    var asked by remember { mutableStateOf<Achievement?>(null) }
+    var asked by remember { mutableStateOf<Look?>(null) }
     ChoiceTile(
         i, stringResource(label), looks, value,
         {
-            asked = it.achievement.takeUnless { _ -> state.canUse(it) }
+            asked = it.takeUnless { _ -> state.canUse(it) }
             if (asked == null) onChange(it)
         },
-        note = asked?.let { stringResource(R.string.to_unlock, stringResource(it.task)) },
+        // The exclusive ones: in the shop, or with a challenge where there are no ads
+        note = asked?.let { look ->
+            val task = look.achievement?.task ?: look.challenge?.takeUnless { state.adsOffered }?.task
+            if (task != null) stringResource(R.string.to_unlock, stringResource(task)) else stringResource(R.string.only_in_shop)
+        },
         perRow = perRow,
         locked = { !state.canUse(it) },
         name = { stringResource(it.title) },

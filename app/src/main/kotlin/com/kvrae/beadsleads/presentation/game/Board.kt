@@ -70,6 +70,7 @@ import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.game.Result
 import com.kvrae.beadsleads.domain.game.ownerOf
+import com.kvrae.beadsleads.presentation.components.lookTime
 import com.kvrae.beadsleads.presentation.components.BoardArt
 import com.kvrae.beadsleads.presentation.components.Label
 import com.kvrae.beadsleads.presentation.components.bead
@@ -408,6 +409,8 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val fade by animateFloatAsState(if (match.isOver && !wins) 0.6f else 1f, label = "fade")
     val color = LocalBeads.current[ownerOf(bead)]
     val marks = LocalBeads.current.marks
+    val motion = LocalBeads.current.motion
+    val time = lookTime(motion != null)
     val ring by animateFloatAsState(if (ready) 1f else 0f, tween(220), label = "ready")
     val hinted = state.hint?.let { it.bead == bead || it.power == Power.Swap && it.to == match.beads[bead] } == true
     val ice by animateFloatAsState(if (match.arcade?.frozen == bead) 1f else 0f, tween(300, match.strikeDelay), label = "ice")
@@ -436,7 +439,7 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
             drawCircle(Color.White, reach, alpha = ring)
         }
         if (picked || hinted) drawCircle(Candy.Yellow, size.minDimension / 2 + (if (hinted) 4 + 4 * beat else 6f).dp.toPx())
-        bead(color, mark = ownerOf(bead).takeIf { marks && ice == 0f })
+        bead(color, mark = ownerOf(bead).takeIf { marks && ice == 0f }, motion = motion, time = time.value)
         if (ice > 0) {
             drawCircle(Color(0xFFBFE9FF), size.minDimension / 2 - 4.dp.toPx(), alpha = 0.8f * ice)
             val side = size.minDimension * 0.66f

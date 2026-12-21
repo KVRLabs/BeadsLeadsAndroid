@@ -32,7 +32,8 @@ class ProgressTest {
 
     @Test
     fun `every look added in 2_1 is unlocked by one achievement, the first ones are free`() {
-        val looks = BeadColors.entries.drop(4) + Background.entries.drop(4) + BoardStyle.entries.drop(3)
+        // Not those only ads unlock
+        val looks = (BeadColors.entries.drop(4) + Background.entries.drop(4) + BoardStyle.entries.drop(3)).filterNot { it.isExclusive }
         assertEquals(looks.toSet(), Achievement.entries.map { it.reward }.toSet())
         assertEquals(looks.size, Achievement.entries.size)
         looks.forEach { assertNotNull(it.achievement) }

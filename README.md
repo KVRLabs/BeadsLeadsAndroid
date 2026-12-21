@@ -73,7 +73,8 @@ other store's:
 
 What a store brings is in `src/<flavor>/.../di/ThisStore.kt`, and its libraries under `<flavor>Implementation`. The
 game only knows `Ads` and `Purchases` in `:domain`: rewarded ads end the wait for an undo or a hint, and an ad
-between games comes rarely (`AdPacing`). Debug builds of every flavor play pretend ads instead, to try each place an
+between games comes rarely (`AdPacing`). In the shop, a few ads unlock a look: the animated ones only that way, the
+others sooner than their achievement would (`Shop.kt`). Debug builds of every flavor play pretend ads instead, to try each place an
 ad shows.
 
 The release workflow builds `githubRelease` for the GitHub release and `appgalleryRelease` for AppGallery.

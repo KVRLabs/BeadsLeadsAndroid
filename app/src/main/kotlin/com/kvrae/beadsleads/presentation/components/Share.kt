@@ -102,7 +102,7 @@ internal fun rememberSharePicture(match: Match, title: String, settings: Setting
             logo(logo, 400f, 50f)
             title(measurer, title, TextStyle(Color.White, fontFamily = font, textDirection = TextDirection.Content)) { at, radius ->
                 // Whose turn it is, in a puzzle: friends need to know which beads are theirs
-                if (!match.isOver) bead(beads.one, at, radius, mark = Player.One.takeIf { beads.marks })
+                if (!match.isOver) bead(beads.one, at, radius, mark = Player.One.takeIf { beads.marks }, motion = beads.motion, time = 2.6f)
             }
             // Beads still to place are part of a puzzle: they get a row above and below a smaller board
             val placing = Beads.TRAY in match.beads.spots && !match.isOver
@@ -116,7 +116,7 @@ internal fun rememberSharePicture(match: Match, title: String, settings: Setting
                 match.beads.spots.forEachIndexed { bead, point ->
                     val owner = ownerOf(bead)
                     val tray = Offset(side / 2 + (bead % 3 - 1) * side * 0.2f, if (owner == Player.One) side * 1.105f else side * -0.095f)
-                    if (point != Beads.TRAY || placing) bead(beads[owner], if (point == Beads.TRAY) tray else at(point), side * 0.085f, mark = owner.takeIf { beads.marks })
+                    if (point != Beads.TRAY || placing) bead(beads[owner], if (point == Beads.TRAY) tray else at(point), side * 0.085f, mark = owner.takeIf { beads.marks }, motion = beads.motion, time = 2.6f)
                 }
                 if (line != null) {
                     drawLine(Candy.Ink, at(line.first()), at(line.last()), side * 0.061f, StrokeCap.Round)

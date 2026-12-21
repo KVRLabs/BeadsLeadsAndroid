@@ -1,20 +1,29 @@
 package com.kvrae.beadsleads.presentation.menu
 
 import androidx.lifecycle.viewModelScope
+import com.kvrae.beadsleads.domain.ads.Ads
 import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
+import com.kvrae.beadsleads.domain.model.Background
+import com.kvrae.beadsleads.domain.model.BeadColors
+import com.kvrae.beadsleads.domain.model.BoardStyle
+import com.kvrae.beadsleads.domain.model.Challenge
+import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.Settings
+import com.kvrae.beadsleads.domain.model.adPrice
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.repository.AchievementRepository
 import com.kvrae.beadsleads.domain.repository.AdRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
+import com.kvrae.beadsleads.domain.repository.ShopRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
 import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 /** The menu's panels, the settings and the stats */
@@ -28,8 +37,10 @@ class MenuViewModel(
     findPuzzle: FindPuzzle,
     private val purchases: Purchases,
     private val ads: AdRepository,
+    private val rewards: Ads,
+    private val shop: ShopRepository,
     private val today: () -> Long,
-) : MviViewModel<MenuState, MenuIntent, MenuEffect>(MenuState(sellsAdRemoval = purchases.available)) {
+) : MviViewModel<MenuState, MenuIntent, MenuEffect>(MenuState(sellsAdRemoval = purchases.available, adsOffered = rewards.offered)) {
     init {
         viewModelScope.launch { settings.settings.collect { reduce { copy(settings = it) } } }
         viewModelScope.launch { stats.stats.collect { reduce { copy(stats = it) } } }
@@ -41,6 +52,14 @@ class MenuViewModel(
         // For games won before there were achievements
         viewModelScope.launch { unlock() }
         viewModelScope.launch { ads.pacing.collect { reduce { copy(adFree = it.adFree) } } }
+        viewModelScope.launch { shop.watched.collect { reduce { copy(watched = it) } } }
+        viewModelScope.launch { rewards.canReward.collect { reduce { copy(adsReady = it) } } }
+        // Without ads, challenges unlock the exclusive looks. Kept once reached, even if the stats are cleared.
+        if (!rewards.offered) viewModelScope.launch {
+            combine(stats.stats, puzzles.progress, ::Pair).collect { (stats, progress) ->
+                Challenge.entries.filter { it.isReached(stats, progress) }.forEach { shop.atLeast(it.look, it.unlocks) }
+            }
+        }
         // Bought before this install, or on another phone: the store remembers
         if (purchases.available) viewModelScope.launch { if (purchases.owned()) setAdFree() }
     }
@@ -88,8 +107,26 @@ class MenuViewModel(
             is MenuIntent.SetTutorialOffer -> change { it.copy(tutorialOffer = intent.on) }
             MenuIntent.ResetSettings -> change { Settings(language = it.language, nameOne = it.nameOne, nameTwo = it.nameTwo) }
             MenuIntent.ResetStats -> viewModelScope.launch { stats.update { Stats() } }
+            is MenuIntent.WatchFor -> watchFor(intent.look)
+            is MenuIntent.Use -> when (val look = intent.look) {
+                is BeadColors -> send(MenuIntent.SetBeadColors(look))
+                is BoardStyle -> send(MenuIntent.SetBoard(look))
+                is Background -> send(MenuIntent.SetBackground(look))
+            }
             MenuIntent.RemoveAds -> ask(PurchaseNote.Failed) { purchases.removeAds() }
             MenuIntent.RestorePurchase -> ask(PurchaseNote.NothingToRestore) { purchases.owned() }
+        }
+    }
+
+    /** One ad more towards a look; it's unlocked once there have been as many as its price */
+    private fun watchFor(look: Look) {
+        val price = look.adPrice ?: return
+        if (now.watchingFor != null || now.canUse(look) || !rewards.offered) return
+        if (!now.adsReady) return reduce { copy(shopNote = ShopNote(look, ShopNote.Kind.NoAd)) }
+        reduce { copy(watchingFor = look, shopNote = null) }
+        viewModelScope.launch {
+            val kind = if (rewards.reward()) ShopNote.Kind.Unlocked.takeIf { shop.addWatched(look) >= price } else ShopNote.Kind.Missed
+            reduce { copy(watchingFor = null, shopNote = kind?.let { ShopNote(look, it) }) }
         }
     }
 
@@ -106,7 +143,7 @@ class MenuViewModel(
 
     private suspend fun setAdFree() = ads.update { it.copy(adFree = true) }
 
-    private fun open(panel: MenuPanel) = reduce { show(panel).copy(puzzleSolved = puzzles.lastDay == today()) }
+    private fun open(panel: MenuPanel) = reduce { show(panel).copy(puzzleSolved = puzzles.lastDay == today(), shopNote = null) }
 
     private companion object {
         val MODES = setOf(MenuPanel.Modes, MenuPanel.Arcade)
