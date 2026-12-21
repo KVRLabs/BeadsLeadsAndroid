@@ -87,5 +87,5 @@ what you share, and say which files you changed. A line such as "Based on BeadsL
 
 Not under this license:
 
-- The names BeadsLeads and KVR Lab, their logos, the app icon, and the pictures and videos in `store/`. Please use your own for your version.
+- The names BeadsLeads and KVR Lab, their logos, the app icon, and the store pictures and videos (on the `store-website` branch). Please use your own for your version.
 - The fonts, which have their own license (see above).
