@@ -67,6 +67,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -432,6 +433,8 @@ fun Backdrop(scene: Scene, beads: Boolean = false) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         Scenery(scene, Modifier.fillMaxSize())
         if (beads) {
+            // Still in previews and rendered screenshots, where a bead caught mid-drift is cut off
+            val still = LocalInspectionMode.current
             val drift = rememberInfiniteTransition(label = "drift")
             DRIFTERS.forEach { b ->
                 val t by drift.animateFloat(0f, 1f, infiniteRepeatable(tween(b.ms), RepeatMode.Reverse), label = "bead")
@@ -440,8 +443,10 @@ fun Backdrop(scene: Scene, beads: Boolean = false) {
                     b.size.dp,
                     Modifier.offset(maxWidth * b.x, maxHeight * b.y).graphicsLayer {
                         alpha = 0.7f
-                        translationX = t * b.dx.dp.toPx()
-                        translationY = t * b.dy.dp.toPx()
+                        if (!still) {
+                            translationX = t * b.dx.dp.toPx()
+                            translationY = t * b.dy.dp.toPx()
+                        }
                     },
                     marked = false,
                 )
