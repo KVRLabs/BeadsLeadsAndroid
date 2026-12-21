@@ -1,6 +1,7 @@
 package com.kvrae.beadsleads.presentation.game
 
 import androidx.lifecycle.viewModelScope
+import com.kvrae.beadsleads.domain.game.Arcade
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
@@ -16,7 +17,9 @@ import com.kvrae.beadsleads.domain.repository.StatsRepository
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
 import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
+import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.feedback.Cue
+import com.kvrae.beadsleads.presentation.feedback.cue
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -32,6 +35,7 @@ class GameViewModel(
     private val cpu: CpuPlayer,
     private val recordResult: RecordResult,
     private val reviewGame: ReviewGame,
+    private val unlock: UnlockAchievements,
 ) : MviViewModel<GameState, GameIntent, GameEffect>(GameState()) {
     /** Milliseconds left for this move, null without a timer. Apart from [state], as it changes ten times a second. */
     private val _clock = MutableStateFlow<Int?>(null)
@@ -49,8 +53,8 @@ class GameViewModel(
     override fun send(intent: GameIntent) {
         when (intent) {
             is GameIntent.Start -> {
-                reduce { copy(series = Series(), hintReadyAt = 0, undoReadyAt = 0) }
-                begin(Match(intent.mode, intent.level, first = firstPlayer(intent.mode, last = null)))
+                reduce { copy(series = Series(target = intent.firstTo), hintReadyAt = 0, undoReadyAt = 0) }
+                begin(newMatch(intent.mode, intent.level, last = null, intent.arcade))
             }
             is GameIntent.Continue -> {
                 reduce { copy(series = intent.game.series, hintReadyAt = intent.game.hintReadyAt, undoReadyAt = intent.game.undoReadyAt) }
@@ -58,10 +62,9 @@ class GameViewModel(
             }
             // The buttons still take taps while the screen changes: one must not start a game behind the menu
             GameIntent.Restart -> if (now.active) {
-                reduce { copy(hintReadyAt = 0, undoReadyAt = 0) }
-                val last = now.match
-                begin(Match(last.mode, last.level, first = firstPlayer(last.mode, last.first)))
+                if (now.asksLevel) reduce { copy(choosingLevel = true) } else restart(now.match.level)
             }
+            is GameIntent.RestartAt -> if (now.active && now.choosingLevel) restart(intent.level)
             is GameIntent.Play -> if (now.canPlay && now.match.canPlay(intent.move)) commit(intent.move)
             GameIntent.Undo -> undo()
             GameIntent.ShowHint -> showHint()
@@ -74,6 +77,7 @@ class GameViewModel(
             }
             GameIntent.CloseReview -> reduce { copy(review = null) }
             GameIntent.Back -> when {
+                now.choosingLevel -> reduce { copy(choosingLevel = false) }
                 now.review != null -> reduce { copy(review = null) }
                 now.match.isOver -> leave()
                 else -> setPaused(!now.paused)
@@ -90,8 +94,22 @@ class GameViewModel(
         else -> Player.One
     }
 
+    private fun nextMatch(level: Level = now.match.level) = now.match.let { newMatch(it.mode, level, it.first, it.isArcade) }
+
+    private fun newMatch(mode: Mode, level: Level, last: Player?, arcade: Boolean) =
+        Match(mode, level, first = firstPlayer(mode, last), fairStart = now.settings.fairStart, arcade = if (arcade) Arcade() else null)
+
+    private fun restart(level: Level) {
+        val match = nextMatch(level)
+        // Not just the game: one about to be lost would never count
+        val newMatch = now.series.target > 0 && (now.series.winner != null || !now.match.isOver)
+        val fromZero = newMatch || level != now.match.level
+        reduce { copy(hintReadyAt = 0, undoReadyAt = 0, series = if (fromZero) Series(target = series.target) else series) }
+        begin(match)
+    }
+
     private fun begin(match: Match) {
-        reduce { copy(match = match, active = true, paused = false, resultShown = false, hint = null, timeUp = false, review = null) }
+        reduce { copy(match = match, active = true, paused = false, choosingLevel = false, resultShown = false, hint = null, timeUp = false, review = null, unlocked = emptyList()) }
         save()
         resetClock()
         proceed()
@@ -135,26 +153,34 @@ class GameViewModel(
 
     private fun openReview() {
         val match = now.match
-        if (!now.active || !match.isOver) return
+        // Only the normal game is solved, so only there a move can be judged
+        if (!now.active || !match.isOver || match.isArcade) return
         viewModelScope.launch {
             val review = reviewGame(match)
             reduce { if (active && this.match == match) copy(review = ReviewState(review)) else this }
         }
     }
 
-    /** Keeps the game to continue later, until it is over */
+    /** Keeps the game to continue later, until it is over. Between two games of a match, that is the next one. */
     private fun save() {
-        val game = SavedGame(now.match, now.series, now.hintReadyAt, now.undoReadyAt).takeUnless { it.match.isOver || it.match.moves == 0 }
-        viewModelScope.launch { games.save(game) }
+        val game = if (now.match.isOver) SavedGame(nextMatch(), now.series) else SavedGame(now.match, now.series, now.hintReadyAt, now.undoReadyAt)
+        viewModelScope.launch { games.save(game.takeIf { it.isWorthKeeping }) }
     }
 
     private fun commit(move: Move, timeUp: Boolean = false) {
         val match = now.match.play(move)
         reduce { copy(match = match, hint = null, timeUp = timeUp, series = series.plus(match.winner)) }
         if (timeUp) emit(GameEffect.Feedback(Cue.TimeUp))
-        emit(GameEffect.Feedback(Cue.Drop))
+        emit(GameEffect.Feedback(move.cue))
         save()
-        if (match.isOver) viewModelScope.launch { recordResult(match) }
+        if (match.isOver) {
+            val series = now.series
+            viewModelScope.launch {
+                recordResult(match, series)
+                val new = unlock()
+                reduce { if (this.match == match) copy(unlocked = new) else this }
+            }
+        }
         resetClock()
         proceed()
     }
@@ -168,6 +194,8 @@ class GameViewModel(
         if (now.paused) return
         val match = now.match
         next = viewModelScope.launch {
+            // Nobody's time runs while a power is shown
+            if (match.last?.power != null) delay(POWER_TIME.toLong())
             when {
                 match.isOver -> {
                     delay(400)

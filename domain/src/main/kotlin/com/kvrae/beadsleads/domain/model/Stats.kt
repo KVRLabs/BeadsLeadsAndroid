@@ -8,6 +8,10 @@ data class Stats(
     val wins: Map<Level, Int> = emptyMap(),
     val streak: Int = 0,
     val bestStreak: Int = 0,
+    /** Matches of several games */
+    val matchesWon: Int = 0,
+    /** Arcade games won. They count here only: with powers they are another game. */
+    val arcadeWins: Int = 0,
 ) {
     val won get() = wins.values.sum()
 
@@ -18,7 +22,7 @@ data class Stats(
             false -> 0
             null -> streak
         }
-        return Stats(
+        return copy(
             played = played + 1,
             wins = if (won == true) wins + (level to (wins[level] ?: 0) + 1) else wins,
             streak = streak,

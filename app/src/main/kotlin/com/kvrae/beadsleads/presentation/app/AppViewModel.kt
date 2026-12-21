@@ -16,6 +16,7 @@ class AppViewModel(settings: SettingsRepository) : MviViewModel<AppState, AppInt
         AppIntent.IntroDone -> reduce { if (screen == Screen.Splash) copy(screen = Screen.Menu) else this }
         AppIntent.ShowGame -> reduce { copy(screen = Screen.Game) }
         AppIntent.ShowTutorial -> reduce { copy(screen = Screen.Tutorial) }
+        AppIntent.ShowPuzzle -> reduce { copy(screen = Screen.Puzzle) }
         AppIntent.ShowMenu -> reduce { copy(screen = Screen.Menu) }
     }
 }

@@ -23,7 +23,8 @@ header h1 img { width: min(22rem, 80vw); }
 .button:hover { filter: brightness(1.06); }
 .button:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--ink); }
 .about { margin: 1.1rem 0 0; font-size: .95rem; }
-.about + .button { margin-top: 1rem; }
+.get { display: flex; flex-wrap: wrap; justify-content: center; gap: 1rem; }
+.button.other { background: var(--cream); }
 .soon { margin-top: 1.5rem; font-weight: 700; }
 .soon p { margin: 0 0 .6rem; }
 .soon ul { display: flex; flex-wrap: wrap; justify-content: center; gap: .6rem; margin: 0; padding: 0; list-style: none; }
@@ -53,3 +54,6 @@ code { font-size: .9em; overflow-wrap: anywhere; }
 
 footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem; padding: 1.5rem; background: #0b1129; color: #fff; }
 footer a { color: #ffd92e; }
+.button, .soon li { display: inline-flex; align-items: center; gap: .6rem; }
+.logo { width: 1.5em; height: 1.5em; flex: none; }
+.soon li .logo { width: 1.25em; height: 1.25em; opacity: .75; }

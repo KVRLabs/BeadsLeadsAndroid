@@ -2,55 +2,97 @@ package com.kvrae.beadsleads.presentation.menu
 
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
+import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.Look
+import com.kvrae.beadsleads.domain.model.PuzzleCollection
+import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.domain.model.achievement
 
-enum class MenuPanel { Main, Modes, Level, Settings, Stats }
+enum class MenuPanel { Main, Modes, Arcade, Level, Players, Puzzles, Settings, Stats, Achievements }
 enum class SettingsTab { General, Game, Look }
-
-/** Where Back goes from each panel */
-val MenuPanel.parent get() = if (this == MenuPanel.Level) MenuPanel.Modes else MenuPanel.Main
 
 data class MenuState(
     val panel: MenuPanel = MenuPanel.Main,
+    /** The game being set up has powers */
+    val arcade: Boolean = false,
     val tab: SettingsTab = SettingsTab.General,
     val settings: Settings = Settings(),
     val stats: Stats = Stats(),
     /** The game to continue, if one was left unfinished */
     val unfinished: SavedGame? = null,
-)
+    val puzzles: PuzzleProgress = PuzzleProgress(),
+    /** Today's puzzle is done */
+    val puzzleSolved: Boolean = false,
+    /** The moves each puzzle of the collection takes, empty until they have been found */
+    val puzzleMoves: List<Int> = emptyList(),
+    val collection: PuzzleCollection = PuzzleCollection(),
+    val unlocked: Set<Achievement> = emptySet(),
+    /** The game mode picked while the tutorial is suggested first */
+    val offer: MenuIntent? = null,
+) {
+    /** Where Back goes */
+    val parent get() = when (panel) {
+        MenuPanel.Level, MenuPanel.Players -> if (arcade) MenuPanel.Arcade else MenuPanel.Modes
+        else -> MenuPanel.Main
+    }
+
+    fun show(panel: MenuPanel) = copy(
+        panel = panel,
+        arcade = panel == MenuPanel.Arcade || arcade && (panel == MenuPanel.Level || panel == MenuPanel.Players),
+    )
+
+    fun canUse(look: Look) = look.achievement.let { it == null || it in unlocked }
+}
 
 sealed interface MenuIntent {
     data class Open(val panel: MenuPanel) : MenuIntent
     data object Back : MenuIntent
+    /** The app is back on screen, maybe on another day */
+    data object Refresh : MenuIntent
     data class ShowTab(val tab: SettingsTab) : MenuIntent
     data class Play(val mode: Mode, val level: Level = Level.Normal) : MenuIntent
+    /** A two-player game, with what they call themselves */
+    data class PlayTogether(val one: String, val two: String) : MenuIntent
     data object Continue : MenuIntent
+
+    /** One of the collection, or today's without a [number] */
+    data class SolvePuzzle(val number: Int? = null) : MenuIntent
     data object Learn : MenuIntent
+    /** Go on to the game mode picked, and don't suggest the tutorial again */
+    data object SkipTutorial : MenuIntent
+    /** Neither: back to the panel */
+    data object CloseOffer : MenuIntent
     data class SetSound(val on: Boolean) : MenuIntent
     data class SetVibration(val on: Boolean) : MenuIntent
     data class SetLanguage(val language: Language) : MenuIntent
     data class SetTimer(val seconds: Int) : MenuIntent
+    data class SetFirstTo(val wins: Int) : MenuIntent
     data class SetBeadColors(val colors: BeadColors) : MenuIntent
     data class SetBackground(val background: Background) : MenuIntent
     data class SetBoard(val board: BoardStyle) : MenuIntent
     data class SetStarter(val starter: Starter) : MenuIntent
     data class SetHints(val every: Int) : MenuIntent
+    data class SetFairStart(val on: Boolean) : MenuIntent
+    data class SetMarks(val on: Boolean) : MenuIntent
     data class SetUndo(val on: Boolean) : MenuIntent
+    data class SetTutorialOffer(val on: Boolean) : MenuIntent
 
-    /** Everything but the language */
+    /** Everything but the language and the players' names */
     data object ResetSettings : MenuIntent
     data object ResetStats : MenuIntent
 }
 
 sealed interface MenuEffect {
-    data class StartGame(val mode: Mode, val level: Level) : MenuEffect
+    data class StartGame(val mode: Mode, val level: Level, val firstTo: Int = 0, val arcade: Boolean = false) : MenuEffect
     data object Learn : MenuEffect
+    data class SolvePuzzle(val number: Int?) : MenuEffect
     data class ContinueGame(val game: SavedGame) : MenuEffect
 }

@@ -129,4 +129,15 @@ class GameTest {
         println("CPU wins of 1000: easy $easy, normal $normal, hard $hard")
         assertTrue(easy < normal && normal < hard)
     }
+
+    @Test
+    fun `a bead can move on its player's turn when it has somewhere to go`() {
+        val placing = Match(Mode.VsPlayer).play(Move(0, 0))
+        assertEquals("only the next player's tray", listOf(3, 4, 5), (0..5).filter(placing::canMove))
+        // Player one's bead in the corner is boxed in by the other two and the center
+        val sliding = Match(Mode.VsCpu, beads = Beads(listOf(0, 1, 5, 3, 4, 8)))
+        assertEquals(listOf(1, 2), (0..5).filter(sliding::canMove))
+        val won = Match.replay(Mode.VsPlayer, Level.Normal, listOf(Move(0, 0), Move(3, 3), Move(1, 1), Move(4, 4), Move(2, 2)))
+        assertEquals(emptyList<Int>(), (0..5).filter(won::canMove))
+    }
 }

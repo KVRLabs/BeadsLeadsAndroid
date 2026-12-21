@@ -2,6 +2,7 @@ package com.kvrae.beadsleads.presentation.menu
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,9 +12,11 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -57,7 +61,7 @@ internal fun StatsPanel(stats: Stats, send: (MenuIntent) -> Unit) {
             }
         }
     }
-    CandyPanel(stringResource(R.string.stats), width = if (LocalWide.current) 640.dp else 330.dp) {
+    CandyPanel(stringResource(R.string.stats), width = if (LocalWide.current) 640.dp else 330.dp, footer = { BackButton(8, send) }) {
         Note(stringResource(R.string.against_cpu), Modifier.enter(0))
         VSpace(12.dp)
         Halves(
@@ -86,9 +90,14 @@ internal fun StatsPanel(stats: Stats, send: (MenuIntent) -> Unit) {
                                 Label("${stats.wins[level] ?: 0}", 20.sp)
                             }
                         }
+                        Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                            Image(Icons.Rounded.Bolt, null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Candy.Ink))
+                            Label(stringResource(R.string.arcade), 18.sp, Modifier.weight(1f))
+                            Label("${stats.arcadeWins}", 20.sp)
+                        }
                     }
                 }
-                if (stats.played > 0) {
+                if (stats.played > 0 || stats.arcadeWins > 0) {
                     CandyButton(
                         stringResource(if (sure) R.string.reset_confirm else R.string.reset_stats),
                         {
@@ -100,6 +109,5 @@ internal fun StatsPanel(stats: Stats, send: (MenuIntent) -> Unit) {
                 }
             },
         )
-        BackButton(8, send)
     }
 }

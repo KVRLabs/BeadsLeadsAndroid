@@ -1,8 +1,11 @@
 package com.kvrae.beadsleads.domain.model
 
-enum class BeadColors { Classic, Lemon, Berry, Royal }
-enum class Background { Sand, Garden, Ocean, Night }
-enum class BoardStyle { Honey, Walnut, Ice }
+/** How a part of the game looks. Some have to be unlocked: see [Achievement]. */
+sealed interface Look
+
+enum class BeadColors : Look { Classic, Lemon, Berry, Royal, Frost, Ember, Jungle, Gold }
+enum class Background : Look { Sand, Garden, Ocean, Night, Volcano, Aurora }
+enum class BoardStyle : Look { Honey, Walnut, Ice, Rose, Mint, Lilac }
 
 /** Who makes the first move against the CPU */
 enum class Starter { You, Cpu, Turns }
@@ -25,9 +28,22 @@ data class Settings(
     val hintEvery: Int = 3,
     val undo: Boolean = true,
     val language: Language = Language.System,
+    /** The wins that decide a match; 0 plays single games */
+    val firstTo: Int = 0,
+    /** What the players of a two-player game call themselves; empty for "Player 1" and "Player 2" */
+    val nameOne: String = "",
+    val nameTwo: String = "",
+    /** No player's first bead can go in the center */
+    val fairStart: Boolean = false,
+    /** A ring on one player's beads and a cross on the other's, to tell them apart without their colors */
+    val marks: Boolean = false,
+    /** Before a game, suggest the tutorial: until it's been seen, or skipped */
+    val tutorialOffer: Boolean = true,
 ) {
     companion object {
         val TIMERS = listOf(0, 10, 20, 30)
         val HINTS = listOf(0, 3, 5)
+        val FIRST_TO = listOf(0, 3, 5)
+        const val NAME_LENGTH = 12
     }
 }

@@ -4,7 +4,7 @@ COMMENT ÇA MARCHE
 Pose tes trois perles sur le plateau, puis fais-les glisser le long des lignes. Aligne-les en ligne, en colonne ou en diagonale avant ton adversaire. Les perles ne sautent pas : chaque coup compte.
 
 JOUE À TA FAÇON
-• Affronte le CPU sur trois niveaux, du plus facile au plus difficile
+• Affronte le bot sur trois niveaux, du plus facile au plus difficile
 • Joue contre un ami sur le même téléphone
 • Choisis qui commence, et 10, 20 ou 30 secondes par coup, ou aucune limite de temps
 • Bloqué ? Demande un indice ou annule un coup
