@@ -23,13 +23,12 @@ jobs:
           ruby-version: '3.3'
           bundler-cache: true
 
-      # Bump wants develop and a clean tree; a pull request is checked out detached, and bundler may write a lock
+      # Bump wants develop; a pull request is checked out detached
       - name: Prepare git
         run: |
           git config user.name ci
           git config user.email ci@example.com
           git switch -C develop
-          echo Gemfile.lock >> .git/info/exclude
 
       - name: version
         run: bundle exec fastlane version | tee "$RUNNER_TEMP/out.txt" && grep -q "versionCode" "$RUNNER_TEMP/out.txt"
@@ -40,7 +39,11 @@ jobs:
           name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
           IFS=. read -r major minor _ <<<"$name"
           want="$major.$((minor + 1)).0"
-          bundle exec fastlane bump type:minor
+          bundle exec fastlane bump type:minor | tee "$RUNNER_TEMP/bump.txt"
+          # The notes are the last release's until someone writes new ones: bump must say so
+          if git diff --quiet "$(git tag --list 'v*' --sort=-v:refname | head -1)" HEAD~1 -- store/listing; then
+            grep -q "hasn't changed since" "$RUNNER_TEMP/bump.txt"
+          fi
           test "$(git branch --show-current)" = "chore/version-$want"
           test "$(git log -1 --format=%s)" = "Version $want"
           grep -q "versionName = \"$want\"" app/build.gradle.kts
@@ -70,9 +73,3 @@ jobs:
           git checkout README.md
           refused bump type:huge
           echo "OK: all three refused"
-
-      # Gemfile.lock to commit, so everyone gets the same fastlane
-      - uses: actions/upload-artifact@v5
-        with:
-          name: Gemfile.lock
-          path: Gemfile.lock

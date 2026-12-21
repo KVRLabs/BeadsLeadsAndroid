@@ -50,7 +50,8 @@ platform :android do
     branch = "chore/version-#{to}"
 
     # The stores and the GitHub release show these as the update's notes: unchanged means last release's again
-    last = sh("git", "describe", "--tags", "--abbrev=0", "--match", "v*", log: false, error_callback: ->(_) {}).to_s.strip
+    # The highest release tag, not the nearest one: tags are made on main, which develop doesn't contain
+    last = sh("git", "tag", "--list", "v*", "--sort=-v:refname", log: false).lines.first.to_s.strip
     if !last.empty? && sh("git", "diff", "--name-only", last, "--", "#{LISTING}/*/whatsnew.txt", log: false).strip.empty?
       UI.important("store/listing/*/whatsnew.txt hasn't changed since #{last}: write #{to}'s notes before releasing")
     end
