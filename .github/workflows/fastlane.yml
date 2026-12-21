@@ -1,0 +1,75 @@
+# Checks the fastlane lanes on a throwaway copy: nothing is pushed
+name: Fastlane
+
+on:
+  pull_request:
+    paths: [Gemfile, Gemfile.lock, fastlane/**, .github/workflows/fastlane.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lanes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # The tags, for the what's new check
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+          bundler-cache: true
+
+      # Bump wants develop; a pull request is checked out detached
+      - name: Prepare git
+        run: |
+          git config user.name ci
+          git config user.email ci@example.com
+          git switch -C develop
+
+      - name: version
+        run: bundle exec fastlane version | tee "$RUNNER_TEMP/out.txt" && grep -q "versionCode" "$RUNNER_TEMP/out.txt"
+
+      - name: bump type:minor
+        run: |
+          code=$(grep -oP 'versionCode = \K\d+' app/build.gradle.kts)
+          name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          IFS=. read -r major minor _ <<<"$name"
+          want="$major.$((minor + 1)).0"
+          bundle exec fastlane bump type:minor | tee "$RUNNER_TEMP/bump.txt"
+          # The notes are the last release's until someone writes new ones: bump must say so
+          if git diff --quiet "$(git tag --list 'v*' --sort=-v:refname | head -1)" HEAD~1 -- store/listing; then
+            grep -q "hasn't changed since" "$RUNNER_TEMP/bump.txt"
+          fi
+          test "$(git branch --show-current)" = "chore/version-$want"
+          test "$(git log -1 --format=%s)" = "Version $want"
+          grep -q "versionName = \"$want\"" app/build.gradle.kts
+          grep -q "versionCode = $((code + 1))" app/build.gradle.kts
+          test "$(git diff --name-only HEAD~1)" = app/build.gradle.kts
+          test -z "$(git status --porcelain)"
+          test -z "$(git tag --points-at HEAD)"
+          echo "OK: $name -> $want, versionCode $code -> $((code + 1))"
+
+      - name: bump (patch, the default)
+        run: |
+          git switch develop
+          name=$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts)
+          IFS=. read -r major minor patch <<<"$name"
+          bundle exec fastlane bump
+          grep -q "versionName = \"$major.$minor.$((patch + 1))\"" app/build.gradle.kts
+          echo "OK: $name -> $major.$minor.$((patch + 1))"
+
+      - name: bump refuses off develop, on a dirty tree and a wrong type
+        run: |
+          # (a bare "! cmd" never fails a step, so each one says so itself)
+          refused() { if bundle exec fastlane "$@" > "$RUNNER_TEMP/refused.txt" 2>&1; then echo "::error::$* ran"; exit 1; fi; }
+          refused bump                  # on chore/version-*
+          git switch develop
+          echo x >> README.md
+          refused bump                  # dirty
+          git checkout README.md
+          refused bump type:huge
+          echo "OK: all three refused"

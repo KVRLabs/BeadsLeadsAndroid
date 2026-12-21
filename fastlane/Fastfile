@@ -1,0 +1,73 @@
+# The app's version lives in app/build.gradle.kts, and only these lanes change it.
+#
+#   bundle exec fastlane version                   # what it is now
+#   bundle exec fastlane bump                      # 2.1.0 -> 2.1.1, on a branch off develop, committed
+#   bundle exec fastlane bump type:minor push:true # 2.1.0 -> 2.2.0, pushed, with a pull request into develop
+#
+# Nothing here tags or releases: merging develop into main does that (.github/workflows/release.yml tags
+# v<versionName> on main, makes the GitHub release and uploads it to AppGallery).
+default_platform(:android)
+
+GRADLE = File.expand_path("../app/build.gradle.kts", __dir__)
+LISTING = File.expand_path("../store/listing", __dir__)
+CODE = /versionCode = (\d+)/
+NAME = /versionName = "(\d+)\.(\d+)\.(\d+)"/
+
+def current_version
+  gradle = File.read(GRADLE)
+  code = gradle[CODE, 1] or UI.user_error!("No versionCode in #{GRADLE}")
+  parts = gradle.match(NAME) or UI.user_error!("No versionName like 1.2.3 in #{GRADLE}")
+  [code.to_i, parts.captures.join(".")]
+end
+
+def next_version(name, type)
+  major, minor, patch = name.split(".").map(&:to_i)
+  case type
+  when "major" then "#{major + 1}.0.0"
+  when "minor" then "#{major}.#{minor + 1}.0"
+  else "#{major}.#{minor}.#{patch + 1}"
+  end
+end
+
+platform :android do
+  desc "The version in app/build.gradle.kts"
+  lane :version do
+    code, name = current_version
+    UI.message("#{name} (versionCode #{code})")
+  end
+
+  desc "Raise the version on a new branch off develop and commit it. type: patch (default), minor or major. " \
+       "push: true to push the branch and open a pull request into develop (needs the gh CLI)"
+  lane :bump do |options|
+    type = (options[:type] || "patch").to_s
+    UI.user_error!("type is patch, minor or major, not #{type}") unless %w[patch minor major].include?(type)
+    ensure_git_branch(branch: "^develop$")
+    ensure_git_status_clean
+
+    code, name = current_version
+    to = next_version(name, type)
+    UI.user_error!("v#{to} is already a tag") if git_tag_exists(tag: "v#{to}")
+    branch = "chore/version-#{to}"
+
+    # The stores and the GitHub release show these as the update's notes: unchanged means last release's again
+    # The highest release tag, not the nearest one: tags are made on main, which develop doesn't contain
+    last = sh("git", "tag", "--list", "v*", "--sort=-v:refname", log: false).lines.first.to_s.strip
+    if !last.empty? && sh("git", "diff", "--name-only", last, "--", "#{LISTING}/*/whatsnew.txt", log: false).strip.empty?
+      UI.important("store/listing/*/whatsnew.txt hasn't changed since #{last}: write #{to}'s notes before releasing")
+    end
+
+    sh("git", "switch", "-c", branch, log: false)
+    gradle = File.read(GRADLE)
+    File.write(GRADLE, gradle.sub(CODE, "versionCode = #{code + 1}").sub(NAME, %(versionName = "#{to}")))
+    git_commit(path: GRADLE, message: "Version #{to}")
+    UI.success("#{name} → #{to} (versionCode #{code} → #{code + 1}), committed on #{branch}")
+
+    if options[:push]
+      sh("git", "push", "-u", "origin", branch)
+      sh("gh", "pr", "create", "--base", "develop", "--head", branch, "--title", "Version #{to}",
+         "--body", "Raises the version to #{to} (versionCode #{code + 1}). Merging develop into main then releases it.")
+    else
+      UI.message("Not pushed. When ready: git push -u origin #{branch}, then a pull request into develop")
+    end
+  end
+end
