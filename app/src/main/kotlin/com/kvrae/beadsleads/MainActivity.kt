@@ -14,7 +14,8 @@ import com.kvrae.beadsleads.presentation.puzzle.PuzzleViewModel
 import com.kvrae.beadsleads.presentation.tutorial.TutorialViewModel
 
 class MainActivity : ComponentActivity() {
-    private val factory get() = (application as BeadsLeadsApplication).container.viewModels
+    private val container get() = (application as BeadsLeadsApplication).container
+    private val factory get() = container.viewModels
     private val app: AppViewModel by viewModels { factory }
     private val menu: MenuViewModel by viewModels { factory }
     private val tutorial: TutorialViewModel by viewModels { factory }
@@ -26,6 +27,6 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         // No pale strip behind the navigation bar: the scenery goes all the way down
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
-        setContent { App(app, menu, game, tutorial, puzzle) }
+        setContent { App(app, menu, game, tutorial, puzzle, container.pretend) }
     }
 }

@@ -1,5 +1,7 @@
 package com.kvrae.beadsleads.presentation.game
 
+import com.kvrae.beadsleads.domain.ads.AdBreaks
+import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.game.Arcade
 import com.kvrae.beadsleads.domain.game.Cpu
 import com.kvrae.beadsleads.domain.game.Level
@@ -18,6 +20,8 @@ import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.FakeAchievements
+import com.kvrae.beadsleads.presentation.FakeAdPacing
+import com.kvrae.beadsleads.presentation.FakeAds
 import com.kvrae.beadsleads.presentation.FakeGames
 import com.kvrae.beadsleads.presentation.FakePuzzles
 import com.kvrae.beadsleads.presentation.FakeSettings
@@ -47,9 +51,12 @@ class GameViewModelTest {
     private val stats = FakeStats()
     private val games = FakeGames()
     private val effects = mutableListOf<GameEffect>()
+    private val ads = FakeAds()
+    private val adPacing = FakeAdPacing()
+    private var now = 10 * AdPacing.GAP
 
     private fun test(settings: Settings = Settings(), body: TestScope.(GameViewModel) -> Unit) = runTest(main.dispatcher) {
-        val vm = GameViewModel(FakeSettings(settings), stats, games, CpuPlayer(main.dispatcher), RecordResult(stats), ReviewGame(main.dispatcher), UnlockAchievements(stats, FakePuzzles(), FakeAchievements()))
+        val vm = GameViewModel(FakeSettings(settings), stats, games, CpuPlayer(main.dispatcher), RecordResult(stats), ReviewGame(main.dispatcher), UnlockAchievements(stats, FakePuzzles(), FakeAchievements()), ads, AdBreaks(ads, adPacing) { now })
         backgroundScope.launch { vm.effects.toList(effects) }
         runCurrent()
         body(vm)
@@ -470,5 +477,118 @@ class GameViewModelTest {
         assertTrue(GameEffect.Feedback(Cue.Jump) in effects)
         advanceTimeBy(1_050)
         assertEquals(9_000, vm.clock.value)
+    }
+
+    @Test
+    fun `an ad ends the undo wait, and the time stops while it's offered`() = test(Settings(timer = 10)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        playBest(vm)
+        playBest(vm)
+        vm.send(GameIntent.Undo)
+        playBest(vm)
+        assertEquals(4, vm.state.value.match.moves)
+        assertTrue(vm.state.value.undoWait > 0)
+        vm.send(GameIntent.OfferAd(AdOffer.Undo))
+        assertEquals(AdOffer.Undo, vm.state.value.adOffer)
+        val clock = vm.clock.value
+        advanceTimeBy(5_000)
+        assertEquals("no time runs behind the question", clock, vm.clock.value)
+        vm.send(GameIntent.WatchAd)
+        runCurrent()
+        assertEquals(1, ads.rewarded)
+        assertNull(vm.state.value.adOffer)
+        assertEquals(2, vm.state.value.match.moves)
+        assertEquals("and the wait starts again", 3, vm.state.value.undoWait)
+        assertEquals(10_000, vm.clock.value)
+    }
+
+    @Test
+    fun `an ad not watched to the end earns nothing, and can be closed`() = test(Settings(timer = 0)) { vm ->
+        ads.earns = false
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        playBest(vm)
+        assertNotNull(askHint(vm))
+        playBest(vm)
+        vm.send(GameIntent.OfferAd(AdOffer.Hint))
+        vm.send(GameIntent.WatchAd)
+        runCurrent()
+        assertTrue(vm.state.value.adMissed)
+        assertEquals(AdOffer.Hint, vm.state.value.adOffer)
+        assertNull(vm.state.value.hint)
+        vm.send(GameIntent.Back)
+        assertNull(vm.state.value.adOffer)
+        assertFalse("back closed the question, not the game", vm.state.value.paused)
+    }
+
+    @Test
+    fun `an ad brings the hint at once`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+        assertNotNull(askHint(vm))
+        playBest(vm)
+        vm.send(GameIntent.OfferAd(AdOffer.Hint))
+        vm.send(GameIntent.WatchAd)
+        runCurrent()
+        assertNotNull(vm.state.value.hint)
+        assertEquals(3, vm.state.value.hintWait)
+    }
+
+    @Test
+    fun `no ad is offered without a network, nor when there is nothing to wait for`() {
+        ads.canReward.value = false
+        test(Settings(timer = 0)) { vm ->
+            vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
+            playBest(vm)
+            assertNotNull(askHint(vm))
+            playBest(vm)
+            assertFalse(vm.state.value.mayOffer(AdOffer.Hint))
+            vm.send(GameIntent.OfferAd(AdOffer.Hint))
+            assertNull(vm.state.value.adOffer)
+            ads.canReward.value = true
+            runCurrent()
+            assertTrue(vm.state.value.mayOffer(AdOffer.Hint))
+            assertFalse("undo has no wait yet", vm.state.value.mayOffer(AdOffer.Undo))
+        }
+    }
+
+    @Test
+    fun `an ad between games comes rarely, before the next game`() {
+        stats.stats.value = Stats(played = 20)
+        test(Settings(timer = 0)) { vm ->
+            vm.send(GameIntent.Start(Mode.VsPlayer))
+            repeat(AdPacing.EVERY - 1) {
+                win(vm)
+                vm.send(GameIntent.Restart)
+                assertEquals(0, ads.between)
+            }
+            win(vm)
+            vm.send(GameIntent.Restart)
+            assertTrue("the next game waits for the ad", vm.state.value.match.isOver)
+            runCurrent()
+            assertEquals(1, ads.between)
+            assertFalse(vm.state.value.match.isOver)
+            assertEquals(0, adPacing.pacing.value.gamesSince)
+
+            repeat(AdPacing.EVERY) {
+                win(vm)
+                vm.send(GameIntent.Restart)
+                runCurrent()
+            }
+            assertEquals("not again so soon", 1, ads.between)
+        }
+    }
+
+    @Test
+    fun `no ad between games once ads are removed`() {
+        stats.stats.value = Stats(played = 20)
+        adPacing.pacing.value = AdPacing(adFree = true)
+        test(Settings(timer = 0)) { vm ->
+            vm.send(GameIntent.Start(Mode.VsPlayer))
+            repeat(AdPacing.EVERY * 2) {
+                win(vm)
+                vm.send(GameIntent.Restart)
+                runCurrent()
+            }
+            assertEquals(0, ads.between)
+        }
     }
 }

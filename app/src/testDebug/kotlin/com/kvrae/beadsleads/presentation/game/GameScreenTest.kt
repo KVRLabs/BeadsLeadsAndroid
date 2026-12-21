@@ -19,7 +19,10 @@ import com.kvrae.beadsleads.domain.usecase.CpuPlayer
 import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
+import com.kvrae.beadsleads.domain.ads.AdBreaks
+import com.kvrae.beadsleads.domain.ads.NoAds
 import com.kvrae.beadsleads.presentation.FakeAchievements
+import com.kvrae.beadsleads.presentation.FakeAdPacing
 import com.kvrae.beadsleads.presentation.FakeGames
 import com.kvrae.beadsleads.presentation.FakePuzzles
 import com.kvrae.beadsleads.presentation.FakeSettings
@@ -43,7 +46,7 @@ class GameScreenTest {
     private fun start(mode: Mode = Mode.VsPlayer, settings: Settings = Settings(timer = 0)) {
         val vm = GameViewModel(
             FakeSettings(settings), stats, FakeGames(), CpuPlayer(), RecordResult(stats), ReviewGame(),
-            UnlockAchievements(stats, FakePuzzles(), FakeAchievements()),
+            UnlockAchievements(stats, FakePuzzles(), FakeAchievements()), NoAds, AdBreaks(NoAds, FakeAdPacing()) { 0L },
         )
         compose.setContent {
             val state by vm.state.collectAsStateWithLifecycle()

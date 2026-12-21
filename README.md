@@ -53,12 +53,30 @@ The game has only about 6,800 positions, so `Solver` works them all out once and
 With perfect play the first player wins by taking the centre. Hard plays the solved game; Normal and Easy make mistakes.
 
 ```bash
-./gradlew :app:installDebug                      # build and install
-./gradlew :domain:test testDebugUnitTest         # tests
-./gradlew :app:assembleRelease                   # minified, signed when keystore.properties is there
+./gradlew :app:installGithubDebug                                              # build and install
+./gradlew :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest   # tests
+./gradlew :app:assembleGithubRelease                                           # minified, signed when keystore.properties is there
 ```
 
 Needs JDK 21. Android 8.0 (API 26) and up.
+
+## A build for each store
+
+Each store gets its own build, a product flavor in `app/build.gradle.kts`, with its own ads and purchases and no
+other store's:
+
+| Flavor | Where it goes | Ads and "Remove ads" |
+| --- | --- | --- |
+| `play` | Google Play | AdMob and Play Billing, to come |
+| `appgallery` | AppGallery | Huawei Ads Kit and IAP, to come |
+| `github` | GitHub releases and the website | none |
+
+What a store brings is in `src/<flavor>/.../di/ThisStore.kt`, and its libraries under `<flavor>Implementation`. The
+game only knows `Ads` and `Purchases` in `:domain`: rewarded ads end the wait for an undo or a hint, and an ad
+between games comes rarely (`AdPacing`). Debug builds of every flavor play pretend ads instead, to try each place an
+ad shows.
+
+The release workflow builds `githubRelease` for the GitHub release and `appgalleryRelease` for AppGallery.
 
 ## The website
 

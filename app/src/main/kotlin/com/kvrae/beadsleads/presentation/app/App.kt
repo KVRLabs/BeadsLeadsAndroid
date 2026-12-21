@@ -30,6 +30,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kvrae.beadsleads.R
+import com.kvrae.beadsleads.presentation.ads.PretendAdCard
+import com.kvrae.beadsleads.presentation.ads.PretendAds
 import com.kvrae.beadsleads.presentation.components.scene
 import com.kvrae.beadsleads.presentation.feedback.LocalFeedback
 import com.kvrae.beadsleads.presentation.feedback.rememberFeedback
@@ -59,7 +61,7 @@ import kotlin.math.hypot
 
 /** Shows the screens and carries what one asks of another: the menu starts games, a game ends in the menu */
 @Composable
-fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: TutorialViewModel, puzzle: PuzzleViewModel) {
+fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: TutorialViewModel, puzzle: PuzzleViewModel, pretend: PretendAds? = null) {
     val state by app.state.collectAsStateWithLifecycle()
     val menuState by menu.state.collectAsStateWithLifecycle()
     val gameState by game.state.collectAsStateWithLifecycle()
@@ -183,6 +185,8 @@ fun App(app: AppViewModel, menu: MenuViewModel, game: GameViewModel, tutorial: T
                         }
                     }
                 }
+                // Debug builds: where an ad would be, over everything
+                pretend?.showing?.collectAsStateWithLifecycle()?.value?.let { PretendAdCard(it) }
             }
         }
     }

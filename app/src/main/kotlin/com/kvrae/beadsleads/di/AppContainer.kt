@@ -1,18 +1,22 @@
 package com.kvrae.beadsleads.di
 
-import android.content.Context
+import android.app.Application
+import com.kvrae.beadsleads.BuildConfig
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.kvrae.beadsleads.data.achievementRepository
+import com.kvrae.beadsleads.data.adRepository
 import com.kvrae.beadsleads.data.gameRepository
 import com.kvrae.beadsleads.data.puzzleRepository
 import com.kvrae.beadsleads.data.settingsRepository
 import com.kvrae.beadsleads.data.statsRepository
+import com.kvrae.beadsleads.domain.ads.AdBreaks
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
 import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
+import com.kvrae.beadsleads.presentation.ads.PretendAds
 import com.kvrae.beadsleads.presentation.app.AppViewModel
 import com.kvrae.beadsleads.presentation.game.GameViewModel
 import com.kvrae.beadsleads.presentation.menu.MenuViewModel
@@ -20,8 +24,8 @@ import com.kvrae.beadsleads.presentation.puzzle.PuzzleViewModel
 import com.kvrae.beadsleads.presentation.tutorial.TutorialViewModel
 import java.time.LocalDate
 
-/** Puts the layers together: the only place that knows which repositories the app uses */
-class AppContainer(context: Context) {
+/** Puts the layers together: the only place that knows which repositories, ads and store the app uses */
+class AppContainer(context: Application) {
     private val settings = settingsRepository(context)
     private val stats = statsRepository(context)
     private val games = gameRepository(context)
@@ -30,11 +34,19 @@ class AppContainer(context: Context) {
     private val unlock = UnlockAchievements(stats, puzzles, achievements)
     private val today = { LocalDate.now().toEpochDay() }
 
+    /** Debug builds pretend, in every store's build: real ads and purchases are for release builds */
+    val pretend = if (BuildConfig.DEBUG) PretendAds() else null
+    private val store = storeServices(context)
+    private val ads = pretend ?: store.ads
+    private val purchases = pretend ?: store.purchases
+    private val adPacing = adRepository(context)
+    private val adBreaks = AdBreaks(ads, adPacing, System::currentTimeMillis)
+
     val viewModels = viewModelFactory {
         initializer { AppViewModel(settings) }
         initializer { TutorialViewModel(settings) }
-        initializer { MenuViewModel(settings, stats, games, puzzles, achievements, unlock, FindPuzzle(), today) }
-        initializer { GameViewModel(settings, stats, games, CpuPlayer(), RecordResult(stats), ReviewGame(), unlock) }
+        initializer { MenuViewModel(settings, stats, games, puzzles, achievements, unlock, FindPuzzle(), purchases, adPacing, today) }
+        initializer { GameViewModel(settings, stats, games, CpuPlayer(), RecordResult(stats), ReviewGame(), unlock, ads, adBreaks) }
         initializer { PuzzleViewModel(settings, puzzles, FindPuzzle(), CpuPlayer(), unlock, today) }
     }
 }

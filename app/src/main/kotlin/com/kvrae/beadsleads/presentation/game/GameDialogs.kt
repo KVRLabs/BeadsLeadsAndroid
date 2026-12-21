@@ -92,6 +92,23 @@ private fun FairStartNote(modifier: Modifier) {
     }
 }
 
+/** A short ad for the undo or the hint now, instead of waiting: the player's choice, asked first */
+@Composable
+internal fun AdOfferCard(offer: AdOffer, missed: Boolean, send: (GameIntent) -> Unit) = Overlay {
+    CandyPanel(stringResource(R.string.ad_offer_title), tone = Tone.Yellow, width = 310.dp) {
+        Note(stringResource(if (offer == AdOffer.Undo) R.string.ad_offer_undo else R.string.ad_offer_hint), Modifier.enter(0))
+        if (missed) {
+            VSpace(8.dp)
+            Note(stringResource(R.string.ad_missed), Modifier.enter(0), color = Candy.Ink)
+        }
+        VSpace(14.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CandyButton(stringResource(R.string.watch_ad), { send(GameIntent.WatchAd) }, Modifier.fillMaxWidth().enter(1), Tone.Yellow, icon = Icons.Rounded.PlayArrow)
+            CandyButton(stringResource(R.string.not_now), { send(GameIntent.CloseAdOffer) }, Modifier.fillMaxWidth().enter(2), Tone.Cream, ButtonSize.Small)
+        }
+    }
+}
+
 /** The level of the game to restart */
 @Composable
 internal fun LevelChoice(arcade: Boolean, send: (GameIntent) -> Unit) = Overlay {

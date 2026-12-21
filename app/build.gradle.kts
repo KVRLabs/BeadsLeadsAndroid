@@ -33,6 +33,18 @@ android {
         }
     }
 
+    // Each store gets a build with its own ad network and purchases, and no other: what's in src/<store>/ and the
+    // dependencies under <store>Implementation. The same code and look everywhere else.
+    flavorDimensions += "store"
+    productFlavors {
+        // Google Play
+        create("play") { dimension = "store" }
+        // AppGallery, for phones without Google's services
+        create("appgallery") { dimension = "store" }
+        // The APK on GitHub releases and the website: no ads, and nothing to buy
+        create("github") { dimension = "store" }
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
@@ -47,6 +59,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.DEBUG: debug builds play pretend ads, to try every place one shows without a network
+        buildConfig = true
     }
     // The language can be changed in Settings, so every install needs all of them
     bundle {

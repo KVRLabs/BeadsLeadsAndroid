@@ -6,7 +6,7 @@ app, from `raw/`, on a card with its caption.
 To make them again, after the screens or the captions change:
 
 ```
-./gradlew :app:testDebugUnitTest --tests '*StoreShots*' -PstoreShots --rerun   # the screens, into raw/
+./gradlew :app:testGithubDebugUnitTest --tests '*StoreShots*' -PstoreShots --rerun   # the screens, into raw/
 python3 store/screenshots/make.py                                             # the cards
 ```
 

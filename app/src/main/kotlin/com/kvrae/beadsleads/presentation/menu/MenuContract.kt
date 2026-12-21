@@ -37,6 +37,13 @@ data class MenuState(
     val unlocked: Set<Achievement> = emptySet(),
     /** The game mode picked while the tutorial is suggested first */
     val offer: MenuIntent? = null,
+    /** This store's build sells "Remove ads" */
+    val sellsAdRemoval: Boolean = false,
+    val adFree: Boolean = false,
+    /** Asking the store, so its buttons wait */
+    val buying: Boolean = false,
+    /** How the last purchase or restore went */
+    val purchaseNote: PurchaseNote? = null,
 ) {
     /** Where Back goes */
     val parent get() = when (panel) {
@@ -51,6 +58,8 @@ data class MenuState(
 
     fun canUse(look: Look) = look.achievement.let { it == null || it in unlocked }
 }
+
+enum class PurchaseNote { Failed, NothingToRestore }
 
 sealed interface MenuIntent {
     data class Open(val panel: MenuPanel) : MenuIntent
@@ -84,6 +93,9 @@ sealed interface MenuIntent {
     data class SetMarks(val on: Boolean) : MenuIntent
     data class SetUndo(val on: Boolean) : MenuIntent
     data class SetTutorialOffer(val on: Boolean) : MenuIntent
+
+    data object RemoveAds : MenuIntent
+    data object RestorePurchase : MenuIntent
 
     /** Everything but the language and the players' names */
     data object ResetSettings : MenuIntent

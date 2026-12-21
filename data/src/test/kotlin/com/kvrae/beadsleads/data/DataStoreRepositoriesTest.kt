@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
@@ -169,5 +170,14 @@ class DataStoreRepositoriesTest {
             store.edit { it[stringPreferencesKey("game")] = text }
             assertNull(text, games.saved.first())
         }
+    }
+
+    @Test
+    fun `ad pacing starts with ads and none shown, and keeps what changes`() = runTest {
+        val ads = DataStoreAdRepository(store)
+        assertEquals(AdPacing(), ads.pacing.first())
+        ads.update { it.copy(gamesSince = 2, lastAt = 1_000) }
+        ads.update { it.copy(adFree = true) }
+        assertEquals(AdPacing(adFree = true, gamesSince = 2, lastAt = 1_000), ads.pacing.first())
     }
 }

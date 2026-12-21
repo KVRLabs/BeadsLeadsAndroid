@@ -1,11 +1,13 @@
 package com.kvrae.beadsleads.presentation.menu
 
 import androidx.lifecycle.viewModelScope
+import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.repository.AchievementRepository
+import com.kvrae.beadsleads.domain.repository.AdRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
@@ -24,8 +26,10 @@ class MenuViewModel(
     achievements: AchievementRepository,
     unlock: UnlockAchievements,
     findPuzzle: FindPuzzle,
+    private val purchases: Purchases,
+    private val ads: AdRepository,
     private val today: () -> Long,
-) : MviViewModel<MenuState, MenuIntent, MenuEffect>(MenuState()) {
+) : MviViewModel<MenuState, MenuIntent, MenuEffect>(MenuState(sellsAdRemoval = purchases.available)) {
     init {
         viewModelScope.launch { settings.settings.collect { reduce { copy(settings = it) } } }
         viewModelScope.launch { stats.stats.collect { reduce { copy(stats = it) } } }
@@ -36,6 +40,9 @@ class MenuViewModel(
         viewModelScope.launch { achievements.unlocked.collect { reduce { copy(unlocked = it) } } }
         // For games won before there were achievements
         viewModelScope.launch { unlock() }
+        viewModelScope.launch { ads.pacing.collect { reduce { copy(adFree = it.adFree) } } }
+        // Bought before this install, or on another phone: the store remembers
+        if (purchases.available) viewModelScope.launch { if (purchases.owned()) setAdFree() }
     }
 
     override fun send(intent: MenuIntent) {
@@ -81,8 +88,23 @@ class MenuViewModel(
             is MenuIntent.SetTutorialOffer -> change { it.copy(tutorialOffer = intent.on) }
             MenuIntent.ResetSettings -> change { Settings(language = it.language, nameOne = it.nameOne, nameTwo = it.nameTwo) }
             MenuIntent.ResetStats -> viewModelScope.launch { stats.update { Stats() } }
+            MenuIntent.RemoveAds -> ask(PurchaseNote.Failed) { purchases.removeAds() }
+            MenuIntent.RestorePurchase -> ask(PurchaseNote.NothingToRestore) { purchases.owned() }
         }
     }
+
+    /** The store's answer: ads gone once it's yes, [no] to say otherwise */
+    private fun ask(no: PurchaseNote, store: suspend () -> Boolean) {
+        if (!purchases.available || now.adFree || now.buying) return
+        reduce { copy(buying = true, purchaseNote = null) }
+        viewModelScope.launch {
+            val yes = store()
+            if (yes) setAdFree()
+            reduce { copy(buying = false, purchaseNote = no.takeUnless { yes }) }
+        }
+    }
+
+    private suspend fun setAdFree() = ads.update { it.copy(adFree = true) }
 
     private fun open(panel: MenuPanel) = reduce { show(panel).copy(puzzleSolved = puzzles.lastDay == today()) }
 

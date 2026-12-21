@@ -266,4 +266,18 @@
     <string name="tutorial_offer_skip">تخطَّ</string>
     <string name="tutorial_offer_note">إن تخطّيته فلن نقترحه عليك مجددًا. يبقى الدرس في القائمة تحت علامة ؟.</string>
     <string name="tutorial_offer_setting">اقتراح الدرس التعليمي</string>
+    <string name="ad_offer_title">مشاهدة إعلان؟</string>
+    <string name="ad_offer_undo">شاهد إعلانًا قصيرًا، وتراجع عن آخر نقلة لك الآن.</string>
+    <string name="ad_offer_hint">شاهد إعلانًا قصيرًا، وانظر أفضل نقلة الآن.</string>
+    <string name="watch_ad">شاهد الإعلان</string>
+    <string name="not_now">ليس الآن</string>
+    <string name="ad_missed">لا مكافأة هذه المرة: لم يكتمل الإعلان.</string>
+    <string name="undo_wait_ad">الأدوار المتبقية للتراجع: %1$d، أو الآن مع إعلان</string>
+    <string name="hint_wait_ad">الأدوار المتبقية للتلميح: %1$d، أو الآن مع إعلان</string>
+    <string name="remove_ads">إزالة الإعلانات</string>
+    <string name="remove_ads_note">لا مزيد من الإعلانات بين الجولات. إعلانات التراجع والتلميح تبقى باختيارك.</string>
+    <string name="restore_purchase">استعادة الشراء</string>
+    <string name="ads_removed">أُزيلت الإعلانات. شكرًا لك!</string>
+    <string name="purchase_failed">لم تكتمل عملية الشراء.</string>
+    <string name="nothing_to_restore">لا يوجد شراء لاستعادته على هذا الحساب.</string>
 </resources>

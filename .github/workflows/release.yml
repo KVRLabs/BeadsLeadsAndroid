@@ -1,8 +1,9 @@
 name: Release
 
 # A merge to main that raises versionName releases it in two steps, each with its own environment and secrets:
-#   github-release  the signed APK on a GitHub release tagged v<versionName>
-#   appgallery      then, only if that went well, the same APK as a draft on AppGallery
+#   github-release  each store's signed APK, from one build: the GitHub one, which has no ads, on a GitHub release
+#                   tagged v<versionName>, with AppGallery's next to it
+#   appgallery      then, only if that went well, AppGallery's APK from that release as a draft on AppGallery
 # A merge that keeps the version changes nothing. If the AppGallery step fails, "Re-run failed jobs" retries it alone.
 # Run by hand on main, it releases main's version if it isn't yet, uploads it to AppGallery, and can submit it for review.
 on:
@@ -63,6 +64,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       APK: BeadsLeads-${{ needs.version.outputs.version }}.apk
+      APPGALLERY_APK: BeadsLeads-${{ needs.version.outputs.version }}-appgallery.apk
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
@@ -94,21 +96,26 @@ jobs:
           keyPassword=$KEY_PASSWORD
           EOF
 
-      - name: Test and build the release APK
+      # Each store's build has its own ads and purchases: see the product flavors in app/build.gradle.kts
+      - name: Test and build the release APKs
         run: |
-          ./gradlew :domain:test testDebugUnitTest :app:assembleRelease
-          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          ./gradlew :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:assembleAppgalleryRelease
+          cp app/build/outputs/apk/github/release/app-github-release.apk "$APK"
+          cp app/build/outputs/apk/appgallery/release/app-appgallery-release.apk "$APPGALLERY_APK"
 
       # Without the key the build is unsigned, and AppGallery would refuse it
-      - name: Check the APK is signed
+      - name: Check the APKs are signed
         run: |
-          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --print-certs "$APK"
+          apksigner="$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner
+          "$apksigner" verify --print-certs "$APK"
+          "$apksigner" verify --print-certs "$APPGALLERY_APK"
 
-      # BeadsLeads.apk too, for a link to the latest release's APK that never goes stale (the website's)
+      # BeadsLeads.apk too, for a link to the latest release's APK that never goes stale (the website's). AppGallery's
+      # goes on the release as well, so that the next job, or a run by hand later, uploads that very file.
       - name: GitHub release
         run: |
           cp "$APK" BeadsLeads.apk
-          gh release create "${{ needs.version.outputs.tag }}" "$APK" BeadsLeads.apk \
+          gh release create "${{ needs.version.outputs.tag }}" "$APK" BeadsLeads.apk "$APPGALLERY_APK" \
             --target "$GITHUB_SHA" --title "BeadsLeads ${{ needs.version.outputs.version }}" --notes-file store/listing/en/whatsnew.txt
 
   appgallery:
@@ -128,14 +135,18 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       AGC_APP_ID: '120296817'
-      APK: BeadsLeads-${{ needs.version.outputs.version }}.apk
+      APK: BeadsLeads-${{ needs.version.outputs.version }}-appgallery.apk
     steps:
       # The script and the store listings, as they are in the release
       - uses: actions/checkout@v7
 
-      # The very file on the GitHub release, not another build of it
+      # The very file on the GitHub release, not another build of it. Releases from before the store builds have
+      # only the one APK: that one, then.
       - name: Get the APK from the GitHub release
-        run: gh release download "${{ needs.version.outputs.tag }}" --pattern "$APK"
+        run: |
+          if ! gh release download "${{ needs.version.outputs.tag }}" --pattern "$APK"; then
+            gh release download "${{ needs.version.outputs.tag }}" --pattern "BeadsLeads-${{ needs.version.outputs.version }}.apk" --output "$APK"
+          fi
 
       - name: Upload to AppGallery
         env:

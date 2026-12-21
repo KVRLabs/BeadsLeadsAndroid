@@ -273,4 +273,25 @@
     <string name="tutorial_offer_skip">SKIP</string>
     <string name="tutorial_offer_note">Skip it and this won\'t be asked again. The tutorial stays in the menu under ?.</string>
     <string name="tutorial_offer_setting">SUGGEST THE TUTORIAL</string>
+    <!-- Ads: a short one for an undo or a hint now, and buying their removal -->
+    <string name="ad_offer_title">Watch an ad?</string>
+    <string name="ad_offer_undo">Watch a short ad, and take back your last move now.</string>
+    <string name="ad_offer_hint">Watch a short ad, and see the best move now.</string>
+    <string name="watch_ad">WATCH THE AD</string>
+    <string name="not_now">NOT NOW</string>
+    <string name="ad_missed">No reward this time: the ad didn\'t play to the end.</string>
+    <string name="undo_wait_ad">Next undo in %1$d of your turns, or now with an ad</string>
+    <string name="hint_wait_ad">Next hint in %1$d of your turns, or now with an ad</string>
+    <string name="remove_ads">REMOVE ADS</string>
+    <string name="remove_ads_note">No more ads between games. Ads for an undo or a hint stay your choice.</string>
+    <string name="restore_purchase">RESTORE PURCHASE</string>
+    <string name="ads_removed">Ads removed. Thank you!</string>
+    <string name="purchase_failed">The purchase didn\'t go through.</string>
+    <string name="nothing_to_restore">No purchase to restore on this account.</string>
+    <!-- Debug builds only: where an ad would play -->
+    <string name="pretend_ad" translatable="false">Pretend ad</string>
+    <string name="pretend_ad_rewarded" translatable="false">A rewarded ad would play here. Skip it to earn nothing.</string>
+    <string name="pretend_ad_between" translatable="false">An ad between games would play here.</string>
+    <string name="pretend_ad_skip" translatable="false">SKIP</string>
+    <string name="pretend_ad_close" translatable="false">CLOSE</string>
 </resources>

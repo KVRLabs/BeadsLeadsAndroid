@@ -260,4 +260,18 @@
     <string name="tutorial_offer_skip">PASSER</string>
     <string name="tutorial_offer_note">Passe-le et on ne te le proposera plus. Le tutoriel reste dans le menu, sous ?.</string>
     <string name="tutorial_offer_setting">PROPOSER LE TUTORIEL</string>
+    <string name="ad_offer_title">Regarder une pub ?</string>
+    <string name="ad_offer_undo">Regarde une courte pub, et annule ton dernier coup tout de suite.</string>
+    <string name="ad_offer_hint">Regarde une courte pub, et vois le meilleur coup tout de suite.</string>
+    <string name="watch_ad">VOIR LA PUB</string>
+    <string name="not_now">PAS MAINTENANT</string>
+    <string name="ad_missed">Pas de récompense cette fois : la pub ne s\'est pas terminée.</string>
+    <string name="undo_wait_ad">Tours avant de pouvoir annuler : %1$d, ou tout de suite avec une pub</string>
+    <string name="hint_wait_ad">Tours avant le prochain indice : %1$d, ou tout de suite avec une pub</string>
+    <string name="remove_ads">RETIRER LES PUBS</string>
+    <string name="remove_ads_note">Plus de pubs entre les parties. Les pubs pour annuler ou pour un indice restent ton choix.</string>
+    <string name="restore_purchase">RESTAURER L\'ACHAT</string>
+    <string name="ads_removed">Pubs retirées. Merci !</string>
+    <string name="purchase_failed">L\'achat n\'a pas abouti.</string>
+    <string name="nothing_to_restore">Aucun achat à restaurer sur ce compte.</string>
 </resources>
