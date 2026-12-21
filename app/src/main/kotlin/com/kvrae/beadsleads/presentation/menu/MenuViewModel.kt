@@ -40,20 +40,21 @@ class MenuViewModel(
 
     override fun send(intent: MenuIntent) {
         when (intent) {
-            is MenuIntent.Open -> reduce { show(intent.panel).copy(puzzleSolved = puzzles.lastDay == today()) }
+            // A game mode picked on the main menu: the tutorial first, while it's suggested
+            is MenuIntent.Open -> if (intent.panel in MODES && now.panel == MenuPanel.Main && now.settings.tutorialOffer) reduce { copy(offer = intent) } else open(intent.panel)
             MenuIntent.Refresh -> reduce { copy(puzzleSolved = puzzles.lastDay == today()) }
             is MenuIntent.ShowTab -> reduce { copy(tab = intent.tab) }
             MenuIntent.Back -> reduce { show(parent) }
-            is MenuIntent.Play -> play(intent)
+            is MenuIntent.Play -> emit(MenuEffect.StartGame(intent.mode, intent.level, now.settings.firstTo, now.arcade))
             is MenuIntent.PlayTogether -> {
                 change { it.copy(nameOne = tidy(intent.one), nameTwo = tidy(intent.two)) }
-                play(intent)
+                emit(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal, now.settings.firstTo, now.arcade))
             }
             MenuIntent.SkipTutorial -> {
                 val asked = now.offer
                 reduce { copy(offer = null) }
                 change { it.copy(tutorialOffer = false) }
-                if (asked != null) start(asked)
+                if (asked is MenuIntent.Open) open(asked.panel)
             }
             MenuIntent.CloseOffer -> reduce { copy(offer = null) }
             is MenuIntent.SolvePuzzle -> emit(MenuEffect.SolvePuzzle(intent.number))
@@ -83,17 +84,10 @@ class MenuViewModel(
         }
     }
 
-    /** The game asked for, or first the tutorial suggested */
-    private fun play(intent: MenuIntent) {
-        if (now.settings.tutorialOffer) reduce { copy(offer = intent) } else start(intent)
-    }
+    private fun open(panel: MenuPanel) = reduce { show(panel).copy(puzzleSolved = puzzles.lastDay == today()) }
 
-    private fun start(intent: MenuIntent) {
-        when (intent) {
-            is MenuIntent.Play -> emit(MenuEffect.StartGame(intent.mode, intent.level, now.settings.firstTo, now.arcade))
-            is MenuIntent.PlayTogether -> emit(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal, now.settings.firstTo, now.arcade))
-            else -> Unit
-        }
+    private companion object {
+        val MODES = setOf(MenuPanel.Modes, MenuPanel.Arcade)
     }
 
     private fun tidy(name: String) = name.take(Settings.NAME_LENGTH).trim()

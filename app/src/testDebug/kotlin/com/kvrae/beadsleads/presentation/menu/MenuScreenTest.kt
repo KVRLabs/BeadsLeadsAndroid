@@ -7,6 +7,14 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kvrae.beadsleads.domain.usecase.FindPuzzle
+import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
+import com.kvrae.beadsleads.presentation.FakeAchievements
+import com.kvrae.beadsleads.presentation.FakeGames
+import com.kvrae.beadsleads.presentation.FakePuzzles
+import com.kvrae.beadsleads.presentation.FakeSettings
+import com.kvrae.beadsleads.presentation.FakeStats
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,5 +53,24 @@ class MenuScreenTest {
         compose.onNodeWithText("FAIR START").assertExists().performClick()
 
         assertEquals(listOf(MenuIntent.SetFairStart(true)), sent)
+    }
+
+    @Test
+    fun `picking classic on the main menu suggests the tutorial, and skip goes on to the modes`() {
+        val stats = FakeStats()
+        val puzzles = FakePuzzles()
+        val achievements = FakeAchievements()
+        val vm = MenuViewModel(FakeSettings(), stats, FakeGames(), puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle()) { 0L }
+        compose.setContent {
+            val state by vm.state.collectAsStateWithLifecycle()
+            MenuScreen(state, vm::send)
+        }
+
+        compose.onNodeWithText("CLASSIC").performClick()
+        compose.onNodeWithText("NEW HERE?").assertIsDisplayed()
+
+        compose.onNodeWithText("SKIP").performClick()
+        compose.onNodeWithText("NEW HERE?").assertDoesNotExist()
+        compose.onNodeWithText("VS. BOT").assertExists()
     }
 }

@@ -155,18 +155,16 @@ class MenuViewModelTest {
 
     @Test
     fun `play asks for the game`() = runTest(main.dispatcher) {
-        settings.settings.value = Settings(tutorialOffer = false)
-        vm.state
-        runCurrent()
         vm.send(MenuIntent.Play(Mode.VsCpu, Level.Hard))
         assertEquals(MenuEffect.StartGame(Mode.VsCpu, Level.Hard), vm.effects.first())
     }
 
     @Test
-    fun `the tutorial is suggested before a game, and once seen it isn't again`() = runTest(main.dispatcher) {
-        val play = MenuIntent.Play(Mode.VsCpu, Level.Hard)
-        vm.send(play)
-        assertEquals(play, vm.state.value.offer)
+    fun `picking a game mode suggests the tutorial first, and once seen it isn't again`() = runTest(main.dispatcher) {
+        val classic = MenuIntent.Open(MenuPanel.Modes)
+        vm.send(classic)
+        assertEquals(classic, vm.state.value.offer)
+        assertEquals(MenuPanel.Main, vm.state.value.panel)
 
         vm.send(MenuIntent.Learn)
         assertEquals(MenuEffect.Learn, vm.effects.first())
@@ -176,25 +174,34 @@ class MenuViewModelTest {
     }
 
     @Test
-    fun `skipping the tutorial plays the game asked for, and the next game starts without asking`() = runTest(main.dispatcher) {
-        vm.send(MenuIntent.PlayTogether("Lina", "Sami"))
+    fun `skipping the tutorial goes on to the mode picked, and the next time doesn't ask`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Arcade))
         vm.send(MenuIntent.SkipTutorial)
-        assertEquals(MenuEffect.StartGame(Mode.VsPlayer, Level.Normal), vm.effects.first())
         runCurrent()
+        assertEquals(MenuPanel.Arcade, vm.state.value.panel)
         assertFalse(settings.settings.value.tutorialOffer)
 
-        vm.send(MenuIntent.Play(Mode.VsCpu, Level.Easy))
+        vm.send(MenuIntent.Back)
+        vm.send(MenuIntent.Open(MenuPanel.Modes))
         assertEquals(null, vm.state.value.offer)
-        assertEquals(MenuEffect.StartGame(Mode.VsCpu, Level.Easy), vm.effects.first())
+        assertEquals(MenuPanel.Modes, vm.state.value.panel)
     }
 
     @Test
-    fun `closing the suggestion keeps it for next time`() = runTest(main.dispatcher) {
-        vm.send(MenuIntent.Play(Mode.VsCpu))
+    fun `closing the suggestion stays on the menu, and keeps it for next time`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Modes))
         vm.send(MenuIntent.CloseOffer)
         runCurrent()
         assertEquals(null, vm.state.value.offer)
+        assertEquals(MenuPanel.Main, vm.state.value.panel)
         assertTrue(settings.settings.value.tutorialOffer)
+    }
+
+    @Test
+    fun `the other panels open without the suggestion`() {
+        vm.send(MenuIntent.Open(MenuPanel.Settings))
+        assertEquals(null, vm.state.value.offer)
+        assertEquals(MenuPanel.Settings, vm.state.value.panel)
     }
 
     @Test
