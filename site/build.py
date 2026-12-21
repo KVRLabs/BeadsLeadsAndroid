@@ -18,9 +18,9 @@ STORES = {
 APK = "https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest/download/BeadsLeads.apk"
 
 TEXT = {
-    "en": dict(name="English", dir="ltr", home="Home", privacy="Privacy policy", soon="Available soon on", get="Get it on {store}", apk="Download APK", about="Android 8.0 or newer · English, French and Arabic", shots="Screenshots", video="Watch the video", by="Made by KVR Lab"),
-    "fr": dict(name="Français", dir="ltr", home="Accueil", privacy="Politique de confidentialité", soon="Bientôt disponible sur", get="Disponible sur {store}", apk="Télécharger l'APK", about="Android 8.0 ou plus · anglais, français et arabe", shots="Captures d'écran", video="Voir la vidéo", by="Créé par KVR Lab"),
-    "ar": dict(name="العربية", dir="rtl", home="الرئيسية", privacy="سياسة الخصوصية", soon="متوفرة قريبًا على", get="حمّلها من {store}", apk="تنزيل ملف APK", about="Android 8.0 أو أحدث · بالعربية والفرنسية والإنجليزية", shots="صور من اللعبة", video="شاهد الفيديو", by="من KVR Lab"),
+    "en": dict(name="English", dir="ltr", home="Home", privacy="Privacy policy", soon="Available soon on", get="Get it on {store}", apk="Download APK", about="Android 8.0 or newer · English, French and Arabic", shots="Screenshots", video="Watch the video", prev="Previous screenshot", next="Next screenshot", by="Made by KVR Lab"),
+    "fr": dict(name="Français", dir="ltr", home="Accueil", privacy="Politique de confidentialité", soon="Bientôt disponible sur", get="Disponible sur {store}", apk="Télécharger l'APK", about="Android 8.0 ou plus · anglais, français et arabe", shots="Captures d'écran", video="Voir la vidéo", prev="Capture précédente", next="Capture suivante", by="Créé par KVR Lab"),
+    "ar": dict(name="العربية", dir="rtl", home="الرئيسية", privacy="سياسة الخصوصية", soon="متوفرة قريبًا على", get="حمّلها من {store}", apk="تنزيل ملف APK", about="Android 8.0 أو أحدث · بالعربية والفرنسية والإنجليزية", shots="صور من اللعبة", video="شاهد الفيديو", prev="الصورة السابقة", next="الصورة التالية", by="من KVR Lab"),
 }
 
 
@@ -61,6 +61,25 @@ def layout(lang: str, page: str, title: str, description: str, body: str) -> Non
 <nav>{languages}</nav>
 {body.replace("{up}", up)}
 <footer><img src="{up}assets/kvr-lab.svg" alt="" width="40" height="40"><span>{t["by"]}</span>{link}</footer>
+<script>
+// The screenshots move along by themselves, one at a time, and the arrows move them by hand
+const strip = document.querySelector(".shots");
+if (strip) {{
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches, rtl = document.dir == "rtl";
+  const [prev, next] = document.querySelectorAll(".carousel .arrow");
+  const step = () => strip.firstElementChild.offsetWidth + 16;
+  const atEnd = () => Math.abs(strip.scrollLeft) + strip.clientWidth >= strip.scrollWidth - 4;
+  const move = n => atEnd() && n > 0 ? strip.scrollTo({{ left: 0, behavior: calm ? "auto" : "smooth" }}) : strip.scrollBy({{ left: n * step() * (rtl ? -1 : 1), behavior: calm ? "auto" : "smooth" }});
+  const fits = () => prev.hidden = next.hidden = strip.scrollWidth <= strip.clientWidth + 4;
+  addEventListener("resize", fits); addEventListener("load", fits); fits();
+  let held = false;
+  prev.onclick = () => move(-1); next.onclick = () => move(1);
+  const carousel = strip.parentElement;
+  ["pointerenter", "focusin", "touchstart"].forEach(e => carousel.addEventListener(e, () => held = true, {{ passive: true }}));
+  ["pointerleave", "focusout"].forEach(e => carousel.addEventListener(e, () => held = false));
+  if (!calm) setInterval(() => !held && !document.hidden && !next.hidden && move(1), 3500);
+}}
+</script>
 <script>
 // Sections rise into view, and each click pops a few beads in the game's colours
 if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {{
@@ -129,7 +148,7 @@ def main() -> None:
             download += f'<div class="soon"><p>{t["soon"]}</p><ul>{soon}</ul></div>'
         layout(lang, "", "BeadsLeads", short, f"""<header><h1><img src="{{up}}assets/logo.svg" alt="BeadsLeads" width="400" height="312"></h1><p class="tagline">{html.escape(short)}</p>{download}</header>
 <main>
-<h2 class="title">{t["shots"]}</h2><div class="shots" tabindex="0" role="region" aria-label="{t["shots"]}">{pictures}</div>
+<h2 class="title">{t["shots"]}</h2><div class="carousel"><button class="arrow prev" type="button" aria-label="{t["prev"]}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="shots" tabindex="0" role="region" aria-label="{t["shots"]}">{pictures}</div><button class="arrow next" type="button" aria-label="{t["next"]}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
 <article>{described((listing / "description.txt").read_text(encoding="utf-8"))}</article>
 <h2 class="title">{t["video"]}</h2><video controls preload="none" poster="{{up}}assets/banner.png" src="{{up}}assets/video.mp4" aria-label="{t["video"]}"></video>
 </main>""")

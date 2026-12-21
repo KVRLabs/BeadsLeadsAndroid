@@ -32,7 +32,20 @@ header h1 img { width: min(22rem, 80vw); }
 
 main { max-width: 68rem; margin: auto; padding: 0 1.25rem 3rem; }
 .title { margin: 2.5rem 0 1rem; text-align: center; font-size: 1.75rem; }
-.shots { display: flex; gap: 1rem; overflow-x: auto; padding: .25rem .25rem 1rem; scroll-snap-type: x proximity; }
+.shots { display: flex; gap: 1rem; overflow-x: auto; padding: .75rem .25rem 1rem; scroll-snap-type: x proximity; scrollbar-width: none; }
+.shots::-webkit-scrollbar { display: none; }
+/* The screenshots scroll by themselves, or with the two bead buttons on their sides */
+.carousel { position: relative; }
+.arrow { position: absolute; top: 50%; z-index: 1; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; margin-top: -1.625rem; padding: 0; border: 4px solid var(--ink); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #7fa8ff 0 15%, #2f6bff 50%, #1f48b3); box-shadow: 0 5px 0 var(--ink); color: #fff; }
+.arrow[hidden] { display: none; }
+.arrow svg { width: 1.6rem; height: 1.6rem; }
+.arrow:hover { background: radial-gradient(circle at 35% 30%, #ff9a9a 0 15%, #ff4b4b 50%, #b93434); }
+.arrow:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--ink); }
+.arrow:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.prev { inset-inline-start: -.75rem; }
+.next { inset-inline-end: -.75rem; }
+.next svg, [dir=rtl] .prev svg { transform: scaleX(-1); }
+[dir=rtl] .next svg { transform: none; }
 .shots img { flex: none; width: 12rem; border: 4px solid var(--ink); border-radius: 1.5rem; scroll-snap-align: start; margin-inline: auto; }
 article { margin-top: 1.5rem; padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--cream); border: 4px solid var(--ink); border-radius: 2rem; box-shadow: 0 8px 0 var(--ink); }
 .lead { margin: 0 0 1.5rem; font-size: 1.25rem; font-weight: 600; line-height: 1.5; }
@@ -69,8 +82,6 @@ html { scrollbar-color: #2f6bff #ffe9b5; }
 ::-webkit-scrollbar-thumb { background: radial-gradient(circle at 35% 30%, #7fa8ff 0 18%, #2f6bff 45%, #1f48b3) padding-box; border: 3px solid var(--ink); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: radial-gradient(circle at 35% 30%, #ff9a9a 0 18%, #ff4b4b 45%, #b93434) padding-box; }
 ::-webkit-scrollbar-corner { background: transparent; }
-.shots { scrollbar-color: #ff4b4b #ffe9b5; }
-.shots::-webkit-scrollbar-thumb { background: radial-gradient(circle at 35% 30%, #ff9a9a 0 18%, #ff4b4b 45%, #b93434) padding-box; }
 ::selection { background: var(--yellow); color: var(--ink); }
 
 /* Beads drop in and pop, like on the board */
