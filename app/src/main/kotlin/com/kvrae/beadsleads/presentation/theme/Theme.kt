@@ -36,7 +36,7 @@ enum class Tone(val fill: Color, val lip: Color) {
 }
 
 @Immutable
-data class BeadPalette(val one: Color, val two: Color) {
+data class BeadPalette(val one: Color, val two: Color, val marks: Boolean = false) {
     operator fun get(player: Player) = if (player == Player.One) one else two
 }
 
@@ -46,6 +46,10 @@ val BeadColors.palette
         BeadColors.Lemon -> BeadPalette(Color(0xFF33C94A), Color(0xFFFFD21F))
         BeadColors.Berry -> BeadPalette(Color(0xFFFF5FA2), Color(0xFF1FC7B6))
         BeadColors.Royal -> BeadPalette(Color(0xFF8B5CF6), Color(0xFFFF9F2E))
+        BeadColors.Frost -> BeadPalette(Color(0xFF6FD8FF), Color(0xFF6A3DE8))
+        BeadColors.Ember -> BeadPalette(Color(0xFFFF6A2B), Color(0xFF3B55C4))
+        BeadColors.Jungle -> BeadPalette(Color(0xFF1E9E57), Color(0xFFFF8AC0))
+        BeadColors.Gold -> BeadPalette(Color(0xFFFFC61F), Color(0xFF4A4F6E))
     }
 
 val LocalBeads = staticCompositionLocalOf { BeadColors.Classic.palette }

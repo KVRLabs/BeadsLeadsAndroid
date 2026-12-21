@@ -21,6 +21,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AcUnit
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,10 +36,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -61,6 +67,7 @@ import com.kvrae.beadsleads.domain.game.Beads
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Power
 import com.kvrae.beadsleads.domain.game.Result
 import com.kvrae.beadsleads.domain.game.ownerOf
 import com.kvrae.beadsleads.presentation.components.BoardArt
@@ -81,7 +88,7 @@ import kotlinx.coroutines.flow.StateFlow
 private data class Held(val bead: Int, val at: Offset, val target: Int?)
 
 /** Places content centred on a point of the stage, wherever its own size puts its edges */
-private fun Modifier.centredOn(at: () -> Offset) = layout { measurable, constraints ->
+internal fun Modifier.centredOn(at: () -> Offset) = layout { measurable, constraints ->
     val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
     layout(0, 0) {
         val p = at()
@@ -101,13 +108,20 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
     /** The bead to shake after a wrong move; the count replays it for the same bead */
     var wrong by remember { mutableStateOf<Int?>(null) }
     var wrongCount by remember { mutableIntStateOf(0) }
+    /** The power picked for this move */
+    var power by remember { mutableStateOf<Power?>(null) }
     var notice by remember { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(match, state.paused) {
         held = null
         picked = null
+        power = null
     }
-    LaunchedEffect(match.moves, state.timeUp) { notice = if (state.timeUp) R.string.time_up else null }
+    LaunchedEffect(match.moves, state.timeUp) {
+        notice = null
+        delay(match.bannerTime.toLong())
+        notice = if (state.timeUp) R.string.time_up else match.last?.power?.done
+    }
     LaunchedEffect(notice, wrongCount) {
         if (notice == null) return@LaunchedEffect
         delay(1800)
@@ -122,20 +136,62 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
     }
     /** False, with the reason, for a bead that has nowhere to go */
     fun canPick(bead: Int): Boolean {
-        val beads = now.match.beads
-        if (beads.movesOf(bead).isNotEmpty()) return true
+        val match = now.match
+        if (match.movesOf(bead, power).isNotEmpty() || now.hint?.bead == bead) return true
         refuse(bead)
-        notice = if (beads.isPlacing(ownerOf(bead))) R.string.place_first else R.string.stuck_hint
+        notice = when {
+            bead == match.arcade?.frozen -> R.string.frozen_hint
+            power != null -> R.string.power_no_use
+            match.beads.isPlacing(ownerOf(bead)) -> R.string.place_first
+            else -> R.string.stuck_hint
+        }
         return false
     }
+    /** With the power picked, or as the hint shows it */
+    fun moveTo(bead: Int, point: Int) = listOfNotNull(Move(bead, point, power), now.hint?.takeIf { it.bead == bead && it.to == point }).firstOrNull(now.match::canPlay)
     fun drop(bead: Int, point: Int?) {
         picked = null
-        val move = point?.let { Move(bead, it) }
-        if (move != null && now.match.canPlay(move)) send(GameIntent.Play(move)) else refuse(bead)
+        val move = point?.let { moveTo(bead, it) }
+        if (move != null) send(GameIntent.Play(move))
+        else {
+            val with = power
+            if (point != null && now.match.isClosed(point)) notice = R.string.fair_start_notice
+            else if (point != null && with != null && now.match.finishesLine(Move(bead, point, with))) notice = R.string.power_no_line
+            refuse(bead)
+        }
+    }
+
+    fun pickPower(wanted: Power) {
+        val match = now.match
+        val turn = match.turn ?: return
+        picked = null
+        if (power == wanted) {
+            power = null
+            return
+        }
+        notice = if (!match.mayUse(wanted, turn)) R.string.power_used else if (match.allMoves(turn).none { it.power == wanted }) R.string.power_no_use else null
+        if (notice == null) power = wanted else feedback(Cue.Fail)
+    }
+    fun canFreeze(bead: Int) = power == Power.Freeze && now.canPlay && ownerOf(bead) != now.match.turn
+    fun freeze(bead: Int) {
+        val move = Move(bead, now.match.beads[bead], Power.Freeze)
+        if (now.match.canPlay(move)) send(GameIntent.Play(move))
+        else {
+            refuse(bead)
+            notice = R.string.freeze_refused
+        }
     }
 
     val inHand = held?.bead ?: picked
-    val open = if (inHand == null) emptyList() else match.beads.movesOf(inHand).map { it.to }
+    val open = if (inHand == null) emptyList() else match.movesOf(inHand, power).map { it.to }
+
+    /** A white ring: it can be picked, frozen or swapped with */
+    fun isReady(bead: Int) = state.canPlay && when {
+        power == Power.Freeze -> match.canPlay(Move(bead, match.beads[bead], Power.Freeze))
+        // With a bead in hand the open points show the way, but a swap goes to a bead
+        inHand != null -> power == Power.Swap && match.beads[bead] in open
+        else -> match.movesOf(bead, power).isNotEmpty()
+    }
 
     // The stage is in pixels from the left, so nothing on it mirrors; only the words on it read their own way
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) { Box(
@@ -145,13 +201,19 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
                 if (!now.canPlay) return@awaitEachGesture
                 val moves = now.match.moves
                 val bead = (0..5).minBy { (stage.rest(now.match.beads, it) - down.position).getDistance() }
-                    .takeIf { (stage.rest(now.match.beads, it) - down.position).getDistance() < stage.bead * 0.75f && mine(it) }
+                    .takeIf { (stage.rest(now.match.beads, it) - down.position).getDistance() < stage.bead * 0.75f && (mine(it) || canFreeze(it)) }
                 if (bead == null) {
                     val point = stage.pointAt(down.position)
                     val waiting = picked
                     if (waiting != null && point != null) drop(waiting, point) else picked = null
                     return@awaitEachGesture
                 }
+                if (canFreeze(bead)) {
+                    freeze(bead)
+                    return@awaitEachGesture
+                }
+                // One of their own instead: back to a normal move
+                if (power == Power.Freeze) power = null
                 if (!canPick(bead)) {
                     picked = null
                     return@awaitEachGesture
@@ -164,7 +226,7 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
                     moving = moving || (change.position - down.position).getDistance() > viewConfiguration.touchSlop
                     if (moving) {
                         val at = change.position + grip
-                        held = Held(bead, at, stage.pointAt(at)?.takeIf { now.match.beads.canMove(Move(bead, it)) })
+                        held = Held(bead, at, stage.pointAt(at)?.takeIf { moveTo(bead, it) != null })
                     }
                     change.consume()
                 }
@@ -197,6 +259,8 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
         }
         BoardArt(state.settings.board, Modifier.offset { stage.board.topLeft.round() }.size(boardSize))
 
+        Player.entries.forEach { player -> Powers(player, state, stage, power, ::pickPower) }
+
         Points(stage, open, held?.target, state.hint)
         Beads.POINTS.forEach { point ->
             if (point in open) {
@@ -220,12 +284,13 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
             val where = if (spot == Beads.TRAY) stringResource(R.string.a11y_in_tray) else stringResource(R.string.a11y_on_point, spot + 1)
             BeadPiece(
                 bead, state, stage, held?.takeIf { it.bead == bead }?.at, picked == bead, if (wrong == bead) wrongCount else 0,
+                ready = isReady(bead),
                 Modifier.semantics {
                     contentDescription = name
                     stateDescription = where
                     selected = picked == bead
                     onClick {
-                        if (mine(bead) && canPick(bead)) picked = if (picked == bead) null else bead
+                        if (canFreeze(bead)) freeze(bead) else if (mine(bead) && canPick(bead)) picked = if (picked == bead) null else bead
                         true
                     }
                 },
@@ -236,11 +301,14 @@ internal fun Board(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) 
             if (state.review == null && (match.mode == Mode.VsPlayer || win.winner == Player.One)) Confetti(stage, LocalBeads.current[win.winner])
         }
 
+        PowerEffect(state, stage)
+
         // The first drop, then each player's first slide
-        val tip = notice ?: when {
+        val tip = notice ?: (power ?: state.hint?.power)?.prompt?.takeIf { state.canPlay } ?: when {
             guided || !state.canPlay || state.hint != null -> null
+            match.isClosed(Beads.CENTER) -> R.string.fair_start_hint
             match.moves == 0 -> R.string.drag_hint
-            match.moves in 6..7 -> R.string.slide_hint
+            match.moves in 6..7 -> if (match.isArcade) R.string.arcade_hint else R.string.slide_hint
             else -> null
         }
         if (tip != null) key(tip, wrongCount) {
@@ -293,20 +361,29 @@ private fun Points(stage: Stage, open: List<Int>, target: Int?, hint: Move?) {
 }
 
 @Composable
-private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?, picked: Boolean, wrong: Int, modifier: Modifier) {
+private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?, picked: Boolean, wrong: Int, ready: Boolean, modifier: Modifier) {
     val match = state.match
     val rest = stage.rest(match.beads, bead)
     val place = remember(stage) { Animatable(rest, Offset.VectorConverter) }
+    val settled = remember { arrayOf(rest) }
     LaunchedEffect(stage, rest, heldAt) {
+        val moved = settled[0] != rest
+        settled[0] = rest
+        if (moved && heldAt == null) delay(match.strikeDelay.toLong())
         if (heldAt != null) place.snapTo(heldAt) else place.animateTo(rest, spring(0.65f, 420f))
     }
 
     val squash = remember { Animatable(0f) }
     val landed = match.last?.bead == bead
     LaunchedEffect(match.moves, landed) {
-        if (!landed) return@LaunchedEffect
+        // The next move may come before this one's bounce is over: it must not leave the bead flat
+        if (!landed) {
+            squash.animateTo(0f, tween(120))
+            return@LaunchedEffect
+        }
         // A CPU bead lands after its flight
-        if (match.mode == Mode.VsCpu && bead > 2) delay(200)
+        if (match.mode == Mode.VsCpu && bead > 2) delay(200L)
+        delay(match.strikeDelay.toLong())
         squash.snapTo(1f)
         squash.animateTo(0f, keyframes {
             durationMillis = 420
@@ -322,7 +399,7 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
             1f at 145
             -0.6f at 215
             0.6f at 290
-        })
+        }) else shake.animateTo(0f, tween(120))
     }
     val win = match.result as? Result.Win
     val wins = win != null && win.winner == ownerOf(bead)
@@ -330,13 +407,19 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
     val grow by animateFloatAsState(if (heldAt != null) 1.25f else if (picked) 1.1f else 1f, spring(0.5f, 600f), label = "grow")
     val fade by animateFloatAsState(if (match.isOver && !wins) 0.6f else 1f, label = "fade")
     val color = LocalBeads.current[ownerOf(bead)]
-    val hinted = state.hint?.bead == bead
+    val marks = LocalBeads.current.marks
+    val ring by animateFloatAsState(if (ready) 1f else 0f, tween(220), label = "ready")
+    val hinted = state.hint?.let { it.bead == bead || it.power == Power.Swap && it.to == match.beads[bead] } == true
+    val ice by animateFloatAsState(if (match.arcade?.frozen == bead) 1f else 0f, tween(300, match.strikeDelay), label = "ice")
+    val flake = rememberVectorPainter(Icons.Rounded.AcUnit)
 
     Canvas(
-        modifier
+        Modifier
             .zIndex(if (heldAt != null) 2f else 1f)
             .centredOn { heldAt ?: place.value }
             .size(with(LocalDensity.current) { stage.bead.toDp() })
+            // After the place and the size: before them, a screen reader finds an empty bead in the corner
+            .then(modifier)
             .graphicsLayer {
                 val s = squash.value
                 val scale = grow * if (wins) 1 + 0.12f * beat else 1f
@@ -346,7 +429,20 @@ private fun BeadPiece(bead: Int, state: GameState, stage: Stage, heldAt: Offset?
                 alpha = fade
             },
     ) {
+        // It can move: a white ring with a dark edge, seen on every board
+        if (ring > 0 && !hinted) {
+            val reach = size.minDimension / 2 + (2.5f + 2.5f * beat).dp.toPx() * ring
+            drawCircle(Candy.Ink, reach + 2.dp.toPx() * ring, alpha = ring)
+            drawCircle(Color.White, reach, alpha = ring)
+        }
         if (picked || hinted) drawCircle(Candy.Yellow, size.minDimension / 2 + (if (hinted) 4 + 4 * beat else 6f).dp.toPx())
-        bead(color)
+        bead(color, mark = ownerOf(bead).takeIf { marks && ice == 0f })
+        if (ice > 0) {
+            drawCircle(Color(0xFFBFE9FF), size.minDimension / 2 - 4.dp.toPx(), alpha = 0.8f * ice)
+            val side = size.minDimension * 0.66f
+            translate((size.width - side) / 2, (size.height - side) / 2) {
+                with(flake) { draw(Size(side, side), ice, ColorFilter.tint(Color(0xFF1C5FA8))) }
+            }
+        }
     }
 }

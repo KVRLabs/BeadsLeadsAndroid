@@ -1,17 +1,25 @@
 package com.kvrae.beadsleads.presentation.game
 
+import com.kvrae.beadsleads.domain.game.Arcade
 import com.kvrae.beadsleads.domain.game.Cpu
 import com.kvrae.beadsleads.domain.game.Level
+import com.kvrae.beadsleads.domain.game.Match
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.game.Player
+import com.kvrae.beadsleads.domain.game.Power
+import com.kvrae.beadsleads.domain.model.SavedGame
+import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
 import com.kvrae.beadsleads.domain.usecase.RecordResult
 import com.kvrae.beadsleads.domain.usecase.ReviewGame
+import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
+import com.kvrae.beadsleads.presentation.FakeAchievements
 import com.kvrae.beadsleads.presentation.FakeGames
+import com.kvrae.beadsleads.presentation.FakePuzzles
 import com.kvrae.beadsleads.presentation.FakeSettings
 import com.kvrae.beadsleads.presentation.FakeStats
 import com.kvrae.beadsleads.presentation.MainDispatcherRule
@@ -41,7 +49,7 @@ class GameViewModelTest {
     private val effects = mutableListOf<GameEffect>()
 
     private fun test(settings: Settings = Settings(), body: TestScope.(GameViewModel) -> Unit) = runTest(main.dispatcher) {
-        val vm = GameViewModel(FakeSettings(settings), stats, games, CpuPlayer(main.dispatcher), RecordResult(stats), ReviewGame(main.dispatcher))
+        val vm = GameViewModel(FakeSettings(settings), stats, games, CpuPlayer(main.dispatcher), RecordResult(stats), ReviewGame(main.dispatcher), UnlockAchievements(stats, FakePuzzles(), FakeAchievements()))
         backgroundScope.launch { vm.effects.toList(effects) }
         runCurrent()
         body(vm)
@@ -128,6 +136,122 @@ class GameViewModelTest {
         assertEquals("a new start clears it", 0, vm.state.value.series[Player.One])
     }
 
+    /** Against the CPU, restarting asks for the level first */
+    private fun GameViewModel.restartAt(level: Level) {
+        send(GameIntent.Restart)
+        send(GameIntent.RestartAt(level))
+    }
+
+    /** Player one wins a two-player game */
+    private fun TestScope.win(vm: GameViewModel) {
+        listOf(0 to 0, 3 to 3, 1 to 1, 4 to 4, 2 to 2).forEach { (bead, to) -> vm.play(bead, to) }
+        advanceTimeBy(2_000)
+    }
+
+    @Test
+    fun `a match ends at its target, then starts again from zero`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer, firstTo = 3))
+        repeat(2) {
+            win(vm)
+            assertNull(vm.state.value.series.winner)
+            vm.send(GameIntent.Restart)
+        }
+        win(vm)
+        assertEquals(Player.One, vm.state.value.series.winner)
+        assertNull("nothing left to continue", games.saved.value)
+        vm.send(GameIntent.Restart)
+        assertEquals(Series(target = 3), vm.state.value.series)
+    }
+
+    @Test
+    fun `a match left between two games goes on with the next one`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer, firstTo = 3))
+        win(vm)
+        vm.send(GameIntent.Leave)
+        runCurrent()
+        vm.send(GameIntent.Continue(games.saved.value!!))
+        assertEquals(0, vm.state.value.match.moves)
+        assertEquals(Series(1, 0, target = 3), vm.state.value.series)
+    }
+
+    @Test
+    fun `restarting in the middle of a game restarts the match`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer, firstTo = 3))
+        win(vm)
+        vm.send(GameIntent.Restart)
+        vm.play(0, 0)
+        vm.send(GameIntent.Restart)
+        assertEquals(Series(target = 3), vm.state.value.series)
+    }
+
+    @Test
+    fun `restarting against the cpu asks for a level, and another one starts from zero`() = test(Settings(timer = 0)) { vm ->
+        val left = Match(Mode.VsCpu, Level.Easy, first = Player.One, arcade = Arcade())
+        vm.send(GameIntent.Continue(SavedGame(left, Series(one = 2))))
+        vm.play(0, 4)
+        vm.send(GameIntent.Pause)
+        vm.send(GameIntent.Restart)
+        assertTrue(vm.state.value.choosingLevel)
+        assertEquals("nothing lost yet", 1, vm.state.value.match.moves)
+        vm.send(GameIntent.RestartAt(Level.Hard))
+        with(vm.state.value) {
+            assertEquals(Level.Hard, match.level)
+            assertEquals(0, match.moves)
+            assertTrue("still the arcade mode", match.isArcade)
+            assertEquals(Series(), series)
+            assertFalse(paused)
+            assertFalse(choosingLevel)
+        }
+        advanceTimeBy(5_000)
+        assertEquals("the old game's cpu move must not land here", 0, vm.state.value.match.moves)
+    }
+
+    @Test
+    fun `restarting on the same level keeps the score`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Continue(SavedGame(Match(Mode.VsCpu, Level.Easy, first = Player.One), Series(one = 2))))
+        vm.send(GameIntent.Restart)
+        vm.send(GameIntent.RestartAt(Level.Easy))
+        assertEquals(Series(one = 2), vm.state.value.series)
+    }
+
+    @Test
+    fun `back from the level choice returns to the paused game`() = test(Settings(timer = 0)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsCpu, Level.Easy))
+        vm.play(0, 4)
+        vm.send(GameIntent.Pause)
+        vm.send(GameIntent.Restart)
+        vm.send(GameIntent.Back)
+        with(vm.state.value) {
+            assertFalse(choosingLevel)
+            assertTrue(paused)
+            assertEquals(1, match.moves)
+        }
+        vm.send(GameIntent.RestartAt(Level.Hard))
+        assertEquals("a late tap on a closed choice", Level.Easy, vm.state.value.match.level)
+    }
+
+    @Test
+    fun `the next game of a match keeps its level, a new match asks`() {
+        // Player one fills the top row
+        val over = listOf(0 to 0, 3 to 3, 1 to 1, 4 to 4, 2 to 2).fold(Match(Mode.VsCpu, first = Player.One)) { match, (bead, to) -> match.play(Move(bead, to)) }
+        assertTrue(over.isOver)
+        assertFalse(GameState(over, series = Series(one = 1, target = 3)).asksLevel)
+        assertTrue(GameState(over, series = Series(one = 3, target = 3)).asksLevel)
+        assertTrue(GameState(over, series = Series(one = 1)).asksLevel)
+        assertFalse("against a person", GameState(Match(Mode.VsPlayer)).asksLevel)
+    }
+
+    @Test
+    fun `with a fair start the first bead stays out of the center, in every game`() = test(Settings(timer = 0, fairStart = true)) { vm ->
+        repeat(2) {
+            vm.send(GameIntent.Start(Mode.VsPlayer))
+            vm.play(0, 4)
+            assertEquals(0, vm.state.value.match.moves)
+            win(vm)
+            assertTrue(vm.state.value.match.isOver)
+        }
+    }
+
     @Test
     fun `both players get a full counter each turn, the cpu too`() = test(Settings(timer = 10)) { vm ->
         vm.send(GameIntent.Start(Mode.VsCpu, Level.Hard))
@@ -160,7 +284,7 @@ class GameViewModelTest {
         advanceTimeBy(5_000)
         assertEquals(0, vm.state.value.match.moves)
         assertNull("nothing to continue", games.saved.value)
-        vm.send(GameIntent.Restart)
+        vm.restartAt(Level.Normal)
         vm.play(0, 0)
         advanceTimeBy(1_500)
         assertEquals(2, vm.state.value.match.moves)
@@ -267,7 +391,7 @@ class GameViewModelTest {
         playBest(vm)
         vm.send(GameIntent.Undo)
         assertEquals(1, vm.state.value.match.moves)
-        vm.send(GameIntent.Restart)
+        vm.restartAt(Level.Hard)
         assertTrue(vm.state.value.match.isCpuTurn)
     }
 
@@ -275,9 +399,9 @@ class GameViewModelTest {
     fun `taking turns, each new game changes who starts`() = test(Settings(timer = 0, starter = Starter.Turns)) { vm ->
         vm.send(GameIntent.Start(Mode.VsCpu))
         assertEquals(Player.One, vm.state.value.match.turn)
-        vm.send(GameIntent.Restart)
+        vm.restartAt(Level.Normal)
         assertEquals(Player.Two, vm.state.value.match.turn)
-        vm.send(GameIntent.Restart)
+        vm.restartAt(Level.Normal)
         assertEquals(Player.One, vm.state.value.match.turn)
     }
 
@@ -317,5 +441,34 @@ class GameViewModelTest {
         advanceTimeBy(10_050)
         val cues = effects.filterIsInstance<GameEffect.Feedback>().map { it.cue }
         assertEquals(listOf(Cue.Tick, Cue.Tick, Cue.TickLast, Cue.TickLast, Cue.TickLast, Cue.TimeUp, Cue.Drop), cues)
+    }
+
+    @Test
+    fun `an arcade game stays one, counts apart and has no review`() = test { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer, arcade = true))
+        listOf(0 to 0, 3 to 4, 1 to 1, 4 to 2, 2 to 6, 5 to 3).forEach { (bead, to) -> vm.play(bead, to) }
+        vm.send(GameIntent.Play(Move(2, 8, Power.Jump)))
+        assertEquals(setOf(Power.Freeze, Power.Swap), vm.state.value.match.arcade!!.one)
+        vm.play(4, 5)
+        advanceTimeBy(3_000)
+        assertEquals(Player.Two, vm.state.value.match.winner)
+        vm.send(GameIntent.OpenReview)
+        runCurrent()
+        assertNull(vm.state.value.review)
+        vm.send(GameIntent.Restart)
+        assertEquals(3, vm.state.value.match.arcade!!.one.size)
+        assertEquals(0, stats.stats.value.played)
+    }
+
+    @Test
+    fun `the counter waits while a power is shown`() = test(Settings(timer = 10)) { vm ->
+        vm.send(GameIntent.Start(Mode.VsPlayer, arcade = true))
+        listOf(0 to 0, 3 to 4, 1 to 1, 4 to 2, 2 to 6, 5 to 3).forEach { (bead, to) -> vm.play(bead, to) }
+        vm.send(GameIntent.Play(Move(2, 8, Power.Jump)))
+        advanceTimeBy(POWER_TIME.toLong())
+        assertEquals(10_000, vm.clock.value)
+        assertTrue(GameEffect.Feedback(Cue.Jump) in effects)
+        advanceTimeBy(1_050)
+        assertEquals(9_000, vm.clock.value)
     }
 }

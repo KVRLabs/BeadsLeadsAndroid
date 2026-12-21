@@ -35,7 +35,7 @@ internal fun LandingRing(state: GameState, stage: Stage) {
     val last = state.match.last ?: return
     val spread = remember(state.match.moves) { Animatable(0f) }
     LaunchedEffect(state.match.moves) {
-        delay(if (state.match.mode == Mode.VsCpu && last.bead > 2) 220 else 60)
+        delay((if (state.match.mode == Mode.VsCpu && last.bead > 2) 220L else 60L) + state.match.strikeDelay)
         spread.animateTo(1f, tween(560))
     }
     Canvas(Modifier.fillMaxSize()) {

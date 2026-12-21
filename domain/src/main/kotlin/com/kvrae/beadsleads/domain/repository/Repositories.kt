@@ -1,5 +1,8 @@
 package com.kvrae.beadsleads.domain.repository
 
+import com.kvrae.beadsleads.domain.model.Achievement
+import com.kvrae.beadsleads.domain.model.PuzzleCollection
+import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Stats
@@ -21,4 +24,21 @@ interface GameRepository {
     /** The game to continue, if one was left unfinished */
     val saved: Flow<SavedGame?>
     suspend fun save(game: SavedGame?)
+}
+
+interface PuzzleRepository {
+    val progress: Flow<PuzzleProgress>
+    suspend fun update(change: (PuzzleProgress) -> PuzzleProgress)
+
+    val collection: Flow<PuzzleCollection>
+
+    /** Adds a puzzle of the collection. Once [perfect], it stays so. */
+    suspend fun solve(number: Int, perfect: Boolean)
+}
+
+interface AchievementRepository {
+    val unlocked: Flow<Set<Achievement>>
+
+    /** Returns those that weren't there yet */
+    suspend fun add(achievements: List<Achievement>): List<Achievement>
 }

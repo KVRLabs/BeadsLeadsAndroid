@@ -2,7 +2,7 @@ package com.kvrae.beadsleads.presentation.app
 
 import com.kvrae.beadsleads.domain.model.Settings
 
-enum class Screen { Splash, Menu, Game, Tutorial }
+enum class Screen { Splash, Menu, Game, Tutorial, Puzzle }
 
 data class AppState(
     val screen: Screen = Screen.Splash,
@@ -16,4 +16,5 @@ sealed interface AppIntent {
     data object ShowGame : AppIntent
     data object ShowMenu : AppIntent
     data object ShowTutorial : AppIntent
+    data object ShowPuzzle : AppIntent
 }

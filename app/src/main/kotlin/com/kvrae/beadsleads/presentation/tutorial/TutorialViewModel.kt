@@ -5,6 +5,7 @@ import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.model.Lesson
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
 import com.kvrae.beadsleads.presentation.feedback.Cue
+import com.kvrae.beadsleads.presentation.feedback.cue
 import com.kvrae.beadsleads.presentation.mvi.MviViewModel
 import kotlinx.coroutines.launch
 
@@ -29,7 +30,7 @@ class TutorialViewModel(settings: SettingsRepository) : MviViewModel<TutorialSta
         if (now.solved || !now.match.canPlay(move)) return
         if (now.lesson.isSolvedBy(move)) {
             reduce { copy(match = match.play(move), solved = true, missed = false, showing = false) }
-            emit(TutorialEffect.Feedback(if (now.match.isOver) Cue.GameOver else Cue.Drop))
+            emit(TutorialEffect.Feedback(if (now.match.isOver) Cue.GameOver else move.cue))
         } else {
             // The match stays as it was, so the bead goes back
             reduce { copy(missed = true, showing = true) }

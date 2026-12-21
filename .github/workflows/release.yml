@@ -1,0 +1,150 @@
+name: Release
+
+# A merge to main that raises versionName releases it in two steps, each with its own environment and secrets:
+#   github-release  the signed APK on a GitHub release tagged v<versionName>
+#   appgallery      then, only if that went well, the same APK as a draft on AppGallery
+# A merge that keeps the version changes nothing. If the AppGallery step fails, "Re-run failed jobs" retries it alone.
+# Run by hand on main, it releases main's version if it isn't yet, uploads it to AppGallery, and can submit it for review.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Submit to AppGallery for review after the upload
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+
+jobs:
+  version:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    outputs:
+      version: ${{ steps.read.outputs.version }}
+      tag: ${{ steps.read.outputs.tag }}
+      released: ${{ steps.read.outputs.released }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: read
+        run: |
+          version=$(sed -nE 's/^\s*versionName = "(.*)"/\1/p' app/build.gradle.kts)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" >/dev/null 2>&1; then released=true; else released=false; fi
+          echo "released=$released" >> "$GITHUB_OUTPUT"
+          if [[ $released == true ]]; then
+            echo "v$version is already released: raise versionName to release again" >> "$GITHUB_STEP_SUMMARY"
+          # A tag left without a release would point the release at another commit
+          elif git rev-parse -q --verify "refs/tags/v$version" >/dev/null && [[ $(git rev-parse "v$version^{commit}") != "$GITHUB_SHA" ]]; then
+            echo "::error::Tag v$version is on another commit, with no release: delete it, or raise versionName"
+            exit 1
+          fi
+
+  github-release:
+    needs: version
+    if: needs.version.outputs.released == 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # Holds the release key. Add required reviewers to it in the repository settings to approve each release.
+    environment:
+      name: github-release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/${{ needs.version.outputs.tag }}
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      APK: BeadsLeads-${{ needs.version.outputs.version }}.apk
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Set up the release key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          missing=()
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [[ -n ${!name} ]] || missing+=("$name")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error::Missing from the github-release environment: ${missing[*]}"
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          cat > keystore.properties <<EOF
+          storeFile=$RUNNER_TEMP/release.jks
+          storePassword=$KEYSTORE_PASSWORD
+          keyAlias=$KEY_ALIAS
+          keyPassword=$KEY_PASSWORD
+          EOF
+
+      - name: Test and build the release APK
+        run: |
+          ./gradlew :domain:test testDebugUnitTest :app:assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+
+      # Without the key the build is unsigned, and AppGallery would refuse it
+      - name: Check the APK is signed
+        run: |
+          "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/apksigner verify --print-certs "$APK"
+
+      # BeadsLeads.apk too, for a link to the latest release's APK that never goes stale (the website's)
+      - name: GitHub release
+        run: |
+          cp "$APK" BeadsLeads.apk
+          gh release create "${{ needs.version.outputs.tag }}" "$APK" BeadsLeads.apk \
+            --target "$GITHUB_SHA" --title "BeadsLeads ${{ needs.version.outputs.version }}" --notes-file store/listing/en/whatsnew.txt
+
+  appgallery:
+    needs: [version, github-release]
+    # After a new GitHub release; or, run by hand, for one that is already out
+    if: >-
+      always() && needs.version.result == 'success' && (needs.github-release.result == 'success' ||
+      (github.event_name == 'workflow_dispatch' && needs.version.outputs.released == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Holds the AppGallery Connect API client
+    environment:
+      name: appgallery
+      url: https://appgallery.huawei.com/app/C120296817
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      AGC_APP_ID: '120296817'
+      APK: BeadsLeads-${{ needs.version.outputs.version }}.apk
+    steps:
+      # The script and the "What's new" texts, as they are in the release
+      - uses: actions/checkout@v7
+
+      # The very file on the GitHub release, not another build of it
+      - name: Get the APK from the GitHub release
+        run: gh release download "${{ needs.version.outputs.tag }}" --pattern "$APK"
+
+      - name: Upload to AppGallery
+        env:
+          AGC_CLIENT_ID: ${{ secrets.AGC_CLIENT_ID }}
+          AGC_CLIENT_SECRET: ${{ secrets.AGC_CLIENT_SECRET }}
+          AGC_SUBMIT: ${{ inputs.submit || false }}
+        run: |
+          if [[ -z $AGC_CLIENT_ID || -z $AGC_CLIENT_SECRET ]]; then
+            echo "::error::AGC_CLIENT_ID and AGC_CLIENT_SECRET go in the appgallery environment"
+            exit 1
+          fi
+          bash .github/scripts/appgallery-upload.sh "$APK"

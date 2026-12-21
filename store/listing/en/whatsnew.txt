@@ -1,0 +1,8 @@
+• Arcade mode with powers, taught in the tutorial
+• A daily puzzle and a collection of puzzles
+• Achievements and match history
+• A harder bot, offered from the pause menu and after a game
+• Beads that can move are highlighted
+• Choose the level when you restart
+• Share your results
+• Screen readers can now find the beads

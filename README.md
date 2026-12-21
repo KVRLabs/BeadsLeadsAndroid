@@ -5,15 +5,33 @@
 A quick strategy board game for Android: three beads each, get them in a line before the other player does.
 This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](https://github.com/KvRae/Beads-Leads).
 
+**Get it on [HUAWEI AppGallery](https://appgallery.huawei.com/app/C120296817)**, or download the APK from the
+[latest release](https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest). Google Play is coming soon.
+
+<p align="center">
+<img src="store/screenshots/en/1-game.png" alt="Line up three to win" width="260">
+<img src="store/screenshots/en/2-arcade.png" alt="Arcade: three powers" width="260">
+<img src="store/screenshots/en/3-puzzles.png" alt="A new puzzle every day" width="260">
+<img src="store/screenshots/en/4-learn.png" alt="Learn by playing" width="260">
+<img src="store/screenshots/en/5-looks.png" alt="Play a friend, your way" width="260">
+<img src="store/screenshots/en/6-achievements.png" alt="Unlock achievements" width="260">
+</p>
+
 ## The game
 
 - Place your three beads on the board, then slide them along the lines. Beads can't jump.
 - Three in a row, column or diagonal wins. The same position three times is a draw.
-- Play the CPU on three levels, or a friend on the same phone.
-- A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, four bead palettes, three boards and four backgrounds.
+- Play the bot on three levels, or a friend on the same phone.
+- Single games, or a match to 3 or 5 wins. Two players can enter their names.
+- A daily puzzle: win in 2 to 5 moves against the best defense, and keep your days in a row going. The puzzles are found on the phone, in the solved game.
+- All 71 puzzles in a list by difficulty, with a star for each one solved without a mistake.
+- Nine achievements, each unlocking a bead palette, a board or a background.
+- Optional: a fair start, with the center closed to the first bead, which makes perfect play a draw. Marks on the beads, to tell them apart without colors.
+- Share a win or a puzzle as a picture, with the phone's share menu.
+- A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, eight bead palettes, six boards and six backgrounds.
 - Leave a game and continue it later, even after closing the app.
 - Review a finished game move by move, with the mistakes marked and the better move shown.
-- Learn by playing: a four-step tutorial on the real board.
+- Learn by playing: a seven-step tutorial on the real board, with a lesson for each power.
 - In English, French and Arabic (right to left), switched in Settings.
 - Works offline. No account, no permissions, nothing collected.
 
@@ -27,7 +45,7 @@ Clean Architecture in three modules. Dependencies point at `:domain`, which know
 | `:data` | The repositories, kept in DataStore. |
 | `:app` | Compose UI and ViewModels in `presentation`, and `di/AppContainer`, which puts the layers together. |
 
-The presentation is MVI. Each feature (`app`, `menu`, `game`, `tutorial`) has a contract with its `State` and `Intent`, and its
+The presentation is MVI. Each feature (`app`, `menu`, `game`, `tutorial`, `puzzle`) has a contract with its `State` and `Intent`, and its
 `Effect` if it has any. Screens draw the state and send intents; only the ViewModel changes the state.
 `App` passes on what one feature asks of another, such as the menu starting a game.
 
@@ -42,10 +60,17 @@ With perfect play the first player wins by taking the centre. Hard plays the sol
 
 Needs JDK 21. Android 8.0 (API 26) and up.
 
+## The website
+
+The game's website is on its own branch, `store-website`, with the instructions to build it.
+
 ## Artwork
 
 No bitmaps: the backgrounds, the board and the beads are drawn in code (`components/Scenery.kt`), and the logo and
 icon are vectors. The sounds are short synthesized tones.
+
+The store screenshots in `store/screenshots` are the app's real screens on cards with their captions, in the three
+languages. They're made again by two commands: see [store/screenshots/README.md](store/screenshots/README.md).
 
 ## Credits
 

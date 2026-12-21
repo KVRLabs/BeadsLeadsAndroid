@@ -1,12 +1,5 @@
 package com.kvrae.beadsleads.presentation.tutorial
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -28,15 +21,9 @@ import androidx.compose.material.icons.rounded.Lightbulb
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Replay
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.lerp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -46,8 +33,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
-import com.kvrae.beadsleads.domain.game.Match
-import com.kvrae.beadsleads.domain.game.Move
 import com.kvrae.beadsleads.domain.model.Lesson
 import com.kvrae.beadsleads.presentation.components.Backdrop
 import com.kvrae.beadsleads.presentation.components.ButtonSize
@@ -61,32 +46,43 @@ import com.kvrae.beadsleads.presentation.components.VSpace
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
 import com.kvrae.beadsleads.presentation.components.scene
-import com.kvrae.beadsleads.presentation.game.Board
-import com.kvrae.beadsleads.presentation.game.GameIntent
-import com.kvrae.beadsleads.presentation.game.GameState
-import com.kvrae.beadsleads.presentation.game.Stage
+import com.kvrae.beadsleads.presentation.game.GuidedBoard
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
-import kotlinx.coroutines.flow.MutableStateFlow
 
 private val Lesson.title get() = when (this) {
     Lesson.Place -> R.string.lesson_place
     Lesson.Slide -> R.string.lesson_slide
     Lesson.Block -> R.string.lesson_block
     Lesson.Win -> R.string.lesson_win
+    Lesson.Jump -> R.string.lesson_jump
+    Lesson.Freeze -> R.string.lesson_freeze
+    Lesson.Swap -> R.string.lesson_swap
 }
 private val Lesson.task get() = when (this) {
     Lesson.Place -> R.string.lesson_place_task
     Lesson.Slide -> R.string.lesson_slide_task
     Lesson.Block -> R.string.lesson_block_task
     Lesson.Win -> R.string.lesson_win_task
+    Lesson.Jump -> R.string.lesson_jump_task
+    Lesson.Freeze -> R.string.lesson_freeze_task
+    Lesson.Swap -> R.string.lesson_swap_task
 }
-private val Lesson.missed get() = if (this == Lesson.Block) R.string.lesson_block_missed else R.string.lesson_win_missed
+private val Lesson.missed get() = when (this) {
+    Lesson.Block -> R.string.lesson_block_missed
+    Lesson.Jump -> R.string.lesson_jump_missed
+    Lesson.Freeze -> R.string.lesson_freeze_missed
+    Lesson.Swap -> R.string.lesson_swap_missed
+    else -> R.string.lesson_win_missed
+}
 private val Lesson.praise get() = when (this) {
     Lesson.Place -> R.string.lesson_place_done
     Lesson.Slide -> R.string.lesson_slide_done
     Lesson.Block -> R.string.lesson_block_done
     Lesson.Win -> R.string.lesson_win_done
+    Lesson.Jump -> R.string.lesson_jump_done
+    Lesson.Freeze -> R.string.lesson_freeze_done
+    Lesson.Swap -> R.string.lesson_swap_done
 }
 
 @Composable
@@ -162,39 +158,8 @@ private fun Task(state: TutorialState) {
 
 /** The game's own board, so what is learned here works the same in a game */
 @Composable
-private fun Practice(state: TutorialState, send: (TutorialIntent) -> Unit, modifier: Modifier) {
-    val noClock = remember { MutableStateFlow<Int?>(null) }
-    val hint = state.lesson.solution.takeIf { state.showing && !state.solved }
-    BoxWithConstraints(modifier) {
-        val density = LocalDensity.current.density
-        val stage = remember(constraints, density) {
-            Stage(Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()), density, withCards = false)
-        }
-        Board(
-            GameState(state.match, active = true, hint = hint, settings = state.settings),
-            noClock,
-            { if (it is GameIntent.Play) send(TutorialIntent.Play(it.move)) },
-            stage,
-            guided = true,
-        )
-        if (hint != null) Finger(stage, state.match, hint)
-    }
-}
-
-/** A fingertip that presses the bead, drags it along and lets go, over and over */
-@Composable
-private fun Finger(stage: Stage, match: Match, move: Move) {
-    val time by rememberInfiniteTransition(label = "finger").animateFloat(0f, 1f, infiniteRepeatable(tween(2000, easing = LinearEasing)), label = "time")
-    Canvas(Modifier.fillMaxSize()) {
-        val path = FastOutSlowInEasing.transform(((time - 0.2f) / 0.5f).coerceIn(0f, 1f))
-        val alpha = minOf(time / 0.15f, (1 - time) / 0.2f, 1f).coerceAtLeast(0f)
-        val at = lerp(stage.rest(match.beads, move.bead), stage.point(move.to), path)
-        val r = stage.bead * 0.3f
-        drawCircle(Candy.Ink, r, at, alpha * 0.85f)
-        drawCircle(Color.White, r - 3.dp.toPx(), at, alpha * 0.9f)
-        drawCircle(Color.White, r * 1.5f, at, alpha * 0.3f)
-    }
-}
+private fun Practice(state: TutorialState, send: (TutorialIntent) -> Unit, modifier: Modifier) =
+    GuidedBoard(state.match, state.lesson.solution.takeIf { state.showing && !state.solved }, state.settings, { send(TutorialIntent.Play(it)) }, modifier)
 
 @Composable
 private fun Action(state: TutorialState, send: (TutorialIntent) -> Unit) = Box(Modifier.fillMaxWidth().height(61.dp), Alignment.Center) {
@@ -209,7 +174,7 @@ private fun Action(state: TutorialState, send: (TutorialIntent) -> Unit) = Box(M
 private fun Finished(send: (TutorialIntent) -> Unit) = Overlay {
     CandyPanel(stringResource(R.string.ready), tone = Tone.Green, width = 350.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            listOf(R.string.tip_timer, R.string.tip_draw, R.string.tip_help, R.string.tip_tap).forEachIndexed { i, tip ->
+            listOf(R.string.tip_timer, R.string.tip_draw, R.string.tip_help, R.string.tip_tap, R.string.tip_level).forEachIndexed { i, tip ->
                 Row(Modifier.enter(i + 1), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
                     Box(Modifier.size(14.dp).outlined(Candy.Yellow, 99.dp, 3.dp))
                     Note(stringResource(tip), Modifier.weight(1f), TextAlign.Start, Candy.Ink)
@@ -217,8 +182,8 @@ private fun Finished(send: (TutorialIntent) -> Unit) = Overlay {
             }
         }
         VSpace(18.dp)
-        CandyButton(stringResource(R.string.play_game), { send(TutorialIntent.PlayGame) }, Modifier.fillMaxWidth().enter(5), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
+        CandyButton(stringResource(R.string.play_game), { send(TutorialIntent.PlayGame) }, Modifier.fillMaxWidth().enter(6), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
         VSpace(12.dp)
-        CandyButton(stringResource(R.string.again), { send(TutorialIntent.Start) }, Modifier.enter(6), Tone.Cream, ButtonSize.Small, Icons.Rounded.Replay)
+        CandyButton(stringResource(R.string.again), { send(TutorialIntent.Start) }, Modifier.enter(7), Tone.Cream, ButtonSize.Small, Icons.Rounded.Replay)
     }
 }

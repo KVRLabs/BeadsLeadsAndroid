@@ -9,3 +9,7 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+
+# Rendered by StoreShots: make them again, see store/screenshots/README.md
+store/screenshots/raw/
+__pycache__/

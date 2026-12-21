@@ -23,6 +23,9 @@ class Sfx(context: Context) {
     private val tickLast = pool.load(context, R.raw.tick_last, 1)
     private val timeUp = pool.load(context, R.raw.time_up, 1)
     private val gameOver = pool.load(context, R.raw.game_over, 1)
+    private val jump = pool.load(context, R.raw.jump, 1)
+    private val freeze = pool.load(context, R.raw.freeze, 1)
+    private val swap = pool.load(context, R.raw.swap, 1)
 
     fun play(cue: Cue) {
         val sound = when (cue) {
@@ -33,6 +36,9 @@ class Sfx(context: Context) {
             Cue.Drop -> drop
             Cue.Fail -> fail
             Cue.GameOver -> gameOver
+            Cue.Jump -> jump
+            Cue.Freeze -> freeze
+            Cue.Swap -> swap
         }
         pool.play(sound, VOLUME, VOLUME, 1, 0, 1f)
     }

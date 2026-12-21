@@ -20,7 +20,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
@@ -36,42 +38,52 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
+import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
+import com.kvrae.beadsleads.domain.model.achievement
 import com.kvrae.beadsleads.presentation.components.ButtonSize
 import com.kvrae.beadsleads.presentation.components.CandyButton
 import com.kvrae.beadsleads.presentation.components.CandyPanel
 import com.kvrae.beadsleads.presentation.components.Halves
 import com.kvrae.beadsleads.presentation.components.Label
 import com.kvrae.beadsleads.presentation.components.LocalWide
+import com.kvrae.beadsleads.presentation.components.LookSwatch
 import com.kvrae.beadsleads.presentation.components.Note
 import com.kvrae.beadsleads.presentation.components.VSpace
 import com.kvrae.beadsleads.presentation.components.bead
-import com.kvrae.beadsleads.presentation.components.colors
 import com.kvrae.beadsleads.presentation.components.enter
 import com.kvrae.beadsleads.presentation.components.outlined
-import com.kvrae.beadsleads.presentation.components.scene
 import com.kvrae.beadsleads.presentation.components.swatch
+import com.kvrae.beadsleads.presentation.components.task
+import com.kvrae.beadsleads.presentation.components.title
 import com.kvrae.beadsleads.presentation.feedback.Cue
 import com.kvrae.beadsleads.presentation.feedback.LocalFeedback
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
-import com.kvrae.beadsleads.presentation.theme.palette
 
 @Composable
-internal fun SettingsPanel(settings: Settings, tab: SettingsTab, send: (MenuIntent) -> Unit) {
+internal fun SettingsPanel(state: MenuState, send: (MenuIntent) -> Unit) {
+    val settings = state.settings
+    val tab = state.tab
     val wide = LocalWide.current
-    CandyPanel(stringResource(R.string.settings), tone = Tone.Blue, width = if (wide) 680.dp else 350.dp) {
+    CandyPanel(stringResource(R.string.settings), tone = Tone.Blue, width = if (wide) 680.dp else 350.dp, footer = { BackButton(4, send) }) {
         Tabs(tab) { send(MenuIntent.ShowTab(it)) }
         VSpace(12.dp)
         // Near the height of the tallest tab, so the card hardly moves when they change
@@ -80,11 +92,10 @@ internal fun SettingsPanel(settings: Settings, tab: SettingsTab, send: (MenuInte
                 when (tab) {
                     SettingsTab.General -> GeneralTab(settings, send)
                     SettingsTab.Game -> GameTab(settings, send)
-                    SettingsTab.Look -> LookTab(settings, send)
+                    SettingsTab.Look -> LookTab(state, send)
                 }
             }
         }
-        BackButton(4, send)
     }
 }
 
@@ -111,13 +122,14 @@ private fun GeneralTab(settings: Settings, send: (MenuIntent) -> Unit) {
         second = {
             SwitchTile(1, stringResource(R.string.sound), settings.sound) { send(MenuIntent.SetSound(it)) }
             SwitchTile(2, stringResource(R.string.vibration), settings.vibration) { send(MenuIntent.SetVibration(it)) }
+            SwitchTile(3, stringResource(R.string.tutorial_offer_setting), settings.tutorialOffer) { send(MenuIntent.SetTutorialOffer(it)) }
             CandyButton(
                 stringResource(if (sure) R.string.reset_confirm else R.string.reset_settings),
                 {
                     if (sure) send(MenuIntent.ResetSettings)
                     sure = !sure
                 },
-                Modifier.fillMaxWidth().enter(3), Tone.Red, ButtonSize.Small, Icons.Rounded.Refresh,
+                Modifier.fillMaxWidth().enter(4), Tone.Red, ButtonSize.Small, Icons.Rounded.Refresh,
             )
         },
     )
@@ -126,6 +138,7 @@ private fun GeneralTab(settings: Settings, send: (MenuIntent) -> Unit) {
 @Composable
 private fun GameTab(settings: Settings, send: (MenuIntent) -> Unit) = Halves(
     gap = 10.dp,
+    top = true,
     first = {
         ChoiceTile(
             0, stringResource(R.string.move_timer), Settings.TIMERS, settings.timer, { send(MenuIntent.SetTimer(it)) },
@@ -151,66 +164,43 @@ private fun GameTab(settings: Settings, send: (MenuIntent) -> Unit) = Halves(
             name = { if (it == 0) stringResource(R.string.off) else stringResource(R.string.hints_every, it) },
         )
         SwitchTile(3, stringResource(R.string.allow_undo), settings.undo) { send(MenuIntent.SetUndo(it)) }
+        SwitchTile(4, stringResource(R.string.fair_start), settings.fairStart, stringResource(R.string.fair_start_note)) { send(MenuIntent.SetFairStart(it)) }
     },
 )
 
 @Composable
-private fun LookTab(settings: Settings, send: (MenuIntent) -> Unit) = Halves(
-    gap = 10.dp,
-    first = {
-        ChoiceTile(
-            0, stringResource(R.string.bead_colors), BeadColors.entries, settings.beadColors, { send(MenuIntent.SetBeadColors(it)) },
-            perRow = 2,
-            name = {
-                stringResource(
-                    when (it) {
-                        BeadColors.Classic -> R.string.classic
-                        BeadColors.Lemon -> R.string.lemon
-                        BeadColors.Berry -> R.string.berry
-                        BeadColors.Royal -> R.string.royal
-                    },
-                )
-            },
-        ) { option ->
-            Row(horizontalArrangement = Arrangement.spacedBy((-4).dp)) {
-                listOf(option.palette.one, option.palette.two).forEach { color ->
-                    Canvas(Modifier.size(18.dp)) { bead(color, line = 2.dp.toPx()) }
-                }
-            }
-        }
-    },
-    second = {
-        ChoiceTile(
-            1, stringResource(R.string.board), BoardStyle.entries, settings.board, { send(MenuIntent.SetBoard(it)) },
-            name = {
-                stringResource(
-                    when (it) {
-                        BoardStyle.Honey -> R.string.honey
-                        BoardStyle.Walnut -> R.string.walnut
-                        BoardStyle.Ice -> R.string.ice
-                    },
-                )
-            },
-        ) { Swatch(it.colors.face) }
-        ChoiceTile(
-            2, stringResource(R.string.background), Background.entries, settings.background, { send(MenuIntent.SetBackground(it)) },
-            perRow = 2,
-            name = {
-                stringResource(
-                    when (it) {
-                        Background.Sand -> R.string.sand
-                        Background.Garden -> R.string.garden
-                        Background.Ocean -> R.string.ocean
-                        Background.Night -> R.string.night
-                    },
-                )
-            },
-        ) { Swatch(it.scene.swatch) }
-    },
-)
+private fun LookTab(state: MenuState, send: (MenuIntent) -> Unit) {
+    val settings = state.settings
+    Halves(
+        gap = 10.dp,
+        top = true,
+        first = {
+            LookTile(0, R.string.bead_colors, BeadColors.entries, settings.beadColors, 2, state) { send(MenuIntent.SetBeadColors(it)) }
+            SwitchTile(1, stringResource(R.string.marks), settings.marks, stringResource(R.string.marks_note)) { send(MenuIntent.SetMarks(it)) }
+        },
+        second = {
+            LookTile(1, R.string.board, BoardStyle.entries, settings.board, 3, state) { send(MenuIntent.SetBoard(it)) }
+            LookTile(2, R.string.background, Background.entries, settings.background, 2, state) { send(MenuIntent.SetBackground(it)) }
+        },
+    )
+}
 
+/** Looks still locked show a lock, and say what unlocks them when tapped */
 @Composable
-private fun Swatch(color: Color) = Box(Modifier.size(18.dp).outlined(color, 99.dp, 2.dp))
+private fun <T : Look> LookTile(i: Int, label: Int, looks: List<T>, value: T, perRow: Int, state: MenuState, onChange: (T) -> Unit) {
+    var asked by remember { mutableStateOf<Achievement?>(null) }
+    ChoiceTile(
+        i, stringResource(label), looks, value,
+        {
+            asked = it.achievement.takeUnless { _ -> state.canUse(it) }
+            if (asked == null) onChange(it)
+        },
+        note = asked?.let { stringResource(R.string.to_unlock, stringResource(it.task)) },
+        perRow = perRow,
+        locked = { !state.canUse(it) },
+        name = { stringResource(it.title) },
+    ) { LookSwatch(it) }
+}
 
 private val SettingsTab.title get() = when (this) {
     SettingsTab.General -> R.string.tab_general
@@ -249,7 +239,7 @@ private fun Tabs(tab: SettingsTab, onPick: (SettingsTab) -> Unit) {
 }
 
 @Composable
-private fun SwitchTile(i: Int, label: String, on: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchTile(i: Int, label: String, on: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
     val feedback = LocalFeedback.current
     val x by animateDpAsState(if (on) 34.dp else 4.dp, spring(0.55f, 600f), label = "thumb")
     Tile(i) {
@@ -261,7 +251,10 @@ private fun SwitchTile(i: Int, label: String, on: Boolean, onChange: (Boolean) -
             Arrangement.SpaceBetween,
             Alignment.CenterVertically,
         ) {
-            Label(label, 18.sp, Modifier.weight(1f).padding(end = 8.dp), fit = true)
+            Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                Label(label, 18.sp, fit = true)
+                if (note != null) Note(note, align = TextAlign.Start)
+            }
             Box(Modifier.width(72.dp).height(42.dp).outlined(if (on) Candy.Green else Candy.Sunken, 99.dp)) {
                 Canvas(Modifier.offset(x, 4.dp).size(34.dp)) { bead(Color.White) }
             }
@@ -270,7 +263,11 @@ private fun SwitchTile(i: Int, label: String, on: Boolean, onChange: (Boolean) -
 }
 
 @Composable
-private fun <T> ChoiceTile(i: Int, label: String, options: List<T>, value: T, onChange: (T) -> Unit, note: String? = null, perRow: Int = options.size, name: @Composable (T) -> String, swatch: (@Composable (T) -> Unit)? = null) {
+internal fun <T> ChoiceTile(
+    i: Int, label: String, options: List<T>, value: T, onChange: (T) -> Unit,
+    note: String? = null, perRow: Int = options.size, locked: (T) -> Boolean = { false }, name: @Composable (T) -> String,
+    swatch: (@Composable (T) -> Unit)? = null,
+) {
     val feedback = LocalFeedback.current
     Tile(i) {
         Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
@@ -280,27 +277,36 @@ private fun <T> ChoiceTile(i: Int, label: String, options: List<T>, value: T, on
                     Row {
                         row.forEach { option ->
                             val picked = option == value
+                            val isLocked = locked(option)
+                            val lock = stringResource(R.string.locked)
                             Row(
                                 Modifier
                                     .weight(1f)
                                     .selectable(picked, remember { MutableInteractionSource() }, null, role = Role.RadioButton) {
-                                        feedback(Cue.Click)
+                                        feedback(if (isLocked) Cue.Fail else Cue.Click)
                                         onChange(option)
                                     }
+                                    .semantics { if (isLocked) stateDescription = lock }
+                                    .graphicsLayer { alpha = if (isLocked) 0.7f else 1f }
                                     .then(if (picked) Modifier.outlined(Candy.Yellow, 99.dp, 3.dp) else Modifier)
                                     .height(40.dp)
                                     .padding(horizontal = 6.dp),
                                 Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                                 Alignment.CenterVertically,
                             ) {
-                                swatch?.invoke(option)
+                                if (swatch != null) Box(contentAlignment = Alignment.Center) {
+                                    swatch(option)
+                                    if (isLocked) Box(Modifier.size(17.dp).background(Candy.Cream, CircleShape), Alignment.Center) {
+                                        Image(Icons.Rounded.Lock, null, Modifier.size(13.dp), colorFilter = ColorFilter.tint(Candy.Ink))
+                                    }
+                                }
                                 Label(name(option), 16.sp, color = if (picked) Candy.Ink else Candy.InkSoft, fit = true)
                             }
                         }
                     }
                 }
             }
-            if (note != null) Note(note, align = TextAlign.Start)
+            if (note != null) Note(note, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, TextAlign.Start)
         }
     }
 }

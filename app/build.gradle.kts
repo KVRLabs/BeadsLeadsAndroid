@@ -20,8 +20,8 @@ android {
         applicationId = "com.kvrae.beadsleads"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "2.0.0"
+        versionCode = 2
+        versionName = "2.1.0"
     }
 
     signingConfigs {
@@ -52,6 +52,13 @@ android {
     bundle {
         language.enableSplit = false
     }
+    // The UI tests run on the JVM with Robolectric, and look words up in the real resources
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        // -PstoreShots renders the store screenshots' screens into store/screenshots/raw: see store/screenshots/README.md
+        val shots = providers.gradleProperty("storeShots").map { rootProject.file("store/screenshots/raw").path }.orElse("")
+        unitTests.all { it.systemProperty("storeShots", shots.get()) }
+    }
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
@@ -80,4 +87,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
+    testImplementation(libs.robolectric)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
