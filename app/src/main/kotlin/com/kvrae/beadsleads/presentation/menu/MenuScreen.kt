@@ -57,7 +57,8 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
     Box {
         Backdrop(Scene.Sunset, beads = true)
         key(state.panel) {
-            ScrollCentered {
+            // The long panels scroll inside their card, under a back button that stays in reach
+            ScrollCentered(scroll = state.panel !in setOf(MenuPanel.Level, MenuPanel.Players, MenuPanel.Puzzles, MenuPanel.Settings, MenuPanel.Stats, MenuPanel.Achievements)) {
                 when (state.panel) {
                     MenuPanel.Main -> MainMenu(state, send)
                     MenuPanel.Modes -> ModesPanel(send)
@@ -71,6 +72,7 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
                 }
             }
         }
+        if (state.offer != null) TutorialOffer(send)
     }
 }
 

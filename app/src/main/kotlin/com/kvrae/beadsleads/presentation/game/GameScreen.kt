@@ -124,7 +124,7 @@ fun GameScreen(state: GameState, clock: StateFlow<Int?>, send: (GameIntent) -> U
             }
         }
         if (state.choosingLevel) LevelChoice(match.isArcade, send)
-        else if (state.paused) PauseMenu(state.series.target > 0, send)
+        else if (state.paused) PauseMenu(state.series.target > 0, match.fairStart, send)
         else if (state.resultShown && state.review == null) ResultCard(state, send)
     }
 }

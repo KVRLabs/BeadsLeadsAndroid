@@ -37,6 +37,8 @@ data class Settings(
     val fairStart: Boolean = false,
     /** A ring on one player's beads and a cross on the other's, to tell them apart without their colors */
     val marks: Boolean = false,
+    /** Before a game, suggest the tutorial: until it's been seen, or skipped */
+    val tutorialOffer: Boolean = true,
 ) {
     companion object {
         val TIMERS = listOf(0, 10, 20, 30)

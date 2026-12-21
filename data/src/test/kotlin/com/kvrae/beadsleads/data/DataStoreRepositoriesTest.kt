@@ -27,6 +27,7 @@ import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -89,12 +90,21 @@ class DataStoreRepositoriesTest {
     }
 
     @Test
+    fun `the tutorial is suggested on a new install, and after an update from 2_0_0`() = runTest {
+        val settings = DataStoreSettingsRepository(store)
+        assertTrue(settings.settings.first().tutorialOffer)
+        // 2.0.0 saved every setting it had, and this one wasn't among them
+        store.edit { it[booleanPreferencesKey("sound")] = false }
+        assertTrue(settings.settings.first().tutorialOffer)
+    }
+
+    @Test
     fun `every setting comes back`() = runTest {
         val settings = DataStoreSettingsRepository(store)
         val all = Settings(
             sound = false, vibration = false, BeadColors.Royal, Background.Night, timer = 30,
             BoardStyle.Ice, Starter.Turns, hintEvery = 5, undo = false, Language.French,
-            firstTo = 5, nameOne = "Lina", nameTwo = "علي", fairStart = true, marks = true,
+            firstTo = 5, nameOne = "Lina", nameTwo = "علي", fairStart = true, marks = true, tutorialOffer = false,
         )
         settings.update { all }
         assertEquals(all, settings.settings.first())

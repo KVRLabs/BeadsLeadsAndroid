@@ -160,6 +160,51 @@ class MenuViewModelTest {
     }
 
     @Test
+    fun `picking a game mode suggests the tutorial first, and once seen it isn't again`() = runTest(main.dispatcher) {
+        val classic = MenuIntent.Open(MenuPanel.Modes)
+        vm.send(classic)
+        assertEquals(classic, vm.state.value.offer)
+        assertEquals(MenuPanel.Main, vm.state.value.panel)
+
+        vm.send(MenuIntent.Learn)
+        assertEquals(MenuEffect.Learn, vm.effects.first())
+        runCurrent()
+        assertEquals(null, vm.state.value.offer)
+        assertFalse(settings.settings.value.tutorialOffer)
+    }
+
+    @Test
+    fun `skipping the tutorial goes on to the mode picked, and the next time doesn't ask`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Arcade))
+        vm.send(MenuIntent.SkipTutorial)
+        runCurrent()
+        assertEquals(MenuPanel.Arcade, vm.state.value.panel)
+        assertFalse(settings.settings.value.tutorialOffer)
+
+        vm.send(MenuIntent.Back)
+        vm.send(MenuIntent.Open(MenuPanel.Modes))
+        assertEquals(null, vm.state.value.offer)
+        assertEquals(MenuPanel.Modes, vm.state.value.panel)
+    }
+
+    @Test
+    fun `closing the suggestion stays on the menu, and keeps it for next time`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Modes))
+        vm.send(MenuIntent.CloseOffer)
+        runCurrent()
+        assertEquals(null, vm.state.value.offer)
+        assertEquals(MenuPanel.Main, vm.state.value.panel)
+        assertTrue(settings.settings.value.tutorialOffer)
+    }
+
+    @Test
+    fun `the other panels open without the suggestion`() {
+        vm.send(MenuIntent.Open(MenuPanel.Settings))
+        assertEquals(null, vm.state.value.offer)
+        assertEquals(MenuPanel.Settings, vm.state.value.panel)
+    }
+
+    @Test
     fun `back from an arcade game's levels goes to arcade, and a normal game is normal again`() {
         val arcade = MenuState().show(MenuPanel.Arcade).show(MenuPanel.Level)
         assertEquals(true, arcade.arcade)

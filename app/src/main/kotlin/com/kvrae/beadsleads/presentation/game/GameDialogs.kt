@@ -24,6 +24,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.material.icons.rounded.Balance
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.Image
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
@@ -58,13 +63,32 @@ import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.Tone
 
 @Composable
-internal fun PauseMenu(isMatch: Boolean, send: (GameIntent) -> Unit) = Overlay {
+internal fun PauseMenu(isMatch: Boolean, fairStart: Boolean, send: (GameIntent) -> Unit) = Overlay {
     CandyPanel(stringResource(R.string.pause_menu), tone = Tone.Blue, width = 310.dp) {
+        if (fairStart) {
+            FairStartNote(Modifier.enter(0))
+            VSpace(14.dp)
+        }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             CandyButton(stringResource(R.string.resume), { send(GameIntent.Resume) }, Modifier.fillMaxWidth().enter(1), icon = Icons.Rounded.PlayArrow)
             CandyButton(stringResource(if (isMatch) R.string.restart_match else R.string.restart), { send(GameIntent.Restart) }, Modifier.fillMaxWidth().enter(2), Tone.Yellow, icon = Icons.Rounded.Replay)
             CandyButton(stringResource(R.string.main_menu), { send(GameIntent.Leave) }, Modifier.fillMaxWidth().enter(3), Tone.Cream, ButtonSize.Small, Icons.Rounded.Home)
         }
+    }
+}
+
+/** This game's rule that the board alone doesn't show */
+@Composable
+private fun FairStartNote(modifier: Modifier) {
+    Column(
+        modifier.fillMaxWidth().outlined(Candy.CreamDark, 20.dp, 3.dp).padding(horizontal = 14.dp, vertical = 10.dp).semantics(mergeDescendants = true) {},
+        Arrangement.spacedBy(4.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Image(Icons.Rounded.Balance, null, Modifier.size(20.dp), colorFilter = ColorFilter.tint(Candy.Ink))
+            Label(stringResource(R.string.fair_start_on), 16.sp, Modifier.weight(1f, fill = false), fit = true)
+        }
+        Note(stringResource(R.string.fair_start_note), align = TextAlign.Start)
     }
 }
 

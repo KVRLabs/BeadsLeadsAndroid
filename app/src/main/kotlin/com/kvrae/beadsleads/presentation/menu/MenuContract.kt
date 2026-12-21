@@ -35,6 +35,8 @@ data class MenuState(
     val puzzleMoves: List<Int> = emptyList(),
     val collection: PuzzleCollection = PuzzleCollection(),
     val unlocked: Set<Achievement> = emptySet(),
+    /** The game mode picked while the tutorial is suggested first */
+    val offer: MenuIntent? = null,
 ) {
     /** Where Back goes */
     val parent get() = when (panel) {
@@ -64,6 +66,10 @@ sealed interface MenuIntent {
     /** One of the collection, or today's without a [number] */
     data class SolvePuzzle(val number: Int? = null) : MenuIntent
     data object Learn : MenuIntent
+    /** Go on to the game mode picked, and don't suggest the tutorial again */
+    data object SkipTutorial : MenuIntent
+    /** Neither: back to the panel */
+    data object CloseOffer : MenuIntent
     data class SetSound(val on: Boolean) : MenuIntent
     data class SetVibration(val on: Boolean) : MenuIntent
     data class SetLanguage(val language: Language) : MenuIntent
@@ -77,6 +83,7 @@ sealed interface MenuIntent {
     data class SetFairStart(val on: Boolean) : MenuIntent
     data class SetMarks(val on: Boolean) : MenuIntent
     data class SetUndo(val on: Boolean) : MenuIntent
+    data class SetTutorialOffer(val on: Boolean) : MenuIntent
 
     /** Everything but the language and the players' names */
     data object ResetSettings : MenuIntent

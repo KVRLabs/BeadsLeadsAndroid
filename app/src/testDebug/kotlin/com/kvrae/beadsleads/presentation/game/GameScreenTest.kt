@@ -1,12 +1,17 @@
 package com.kvrae.beadsleads.presentation.game
 
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kvrae.beadsleads.domain.game.Mode
 import com.kvrae.beadsleads.domain.model.Settings
@@ -35,9 +40,9 @@ class GameScreenTest {
     private val stats = FakeStats()
 
     /** No timer, and two players unless a test needs the CPU, so nothing moves unless the test does it */
-    private fun start(mode: Mode = Mode.VsPlayer) {
+    private fun start(mode: Mode = Mode.VsPlayer, settings: Settings = Settings(timer = 0)) {
         val vm = GameViewModel(
-            FakeSettings(Settings(timer = 0)), stats, FakeGames(), CpuPlayer(), RecordResult(stats), ReviewGame(),
+            FakeSettings(settings), stats, FakeGames(), CpuPlayer(), RecordResult(stats), ReviewGame(),
             UnlockAchievements(stats, FakePuzzles(), FakeAchievements()),
         )
         compose.setContent {
@@ -61,17 +66,61 @@ class GameScreenTest {
         bead(1, 1).assert(hasStateDescription("On point 5"))
     }
 
+    private fun centerOf(node: SemanticsNodeInteraction) = node.fetchSemanticsNode().boundsInRoot.center
+
+    @Test
+    fun `a finger tapping a bead and then a point puts the bead there`() {
+        start()
+
+        bead(1, 1).performTouchInput { click() }
+        point(5).performTouchInput { click() }
+
+        bead(1, 1).assert(hasStateDescription("On point 5"))
+    }
+
+    @Test
+    fun `a bead dragged onto a point lands there`() {
+        start()
+        // The open points only show with a bead in hand: pick it up to find where point 5 is, and put it back
+        bead(1, 1).performTouchInput { click() }
+        val to = centerOf(point(5))
+        bead(1, 1).performTouchInput { click() }
+        val from = centerOf(bead(1, 1))
+
+        compose.onRoot().performTouchInput {
+            down(from)
+            repeat(10) { moveTo(from + (to - from) * ((it + 1) / 10f)) }
+            up()
+        }
+
+        bead(1, 1).assert(hasStateDescription("On point 5"))
+    }
+
+    @Test
+    fun `the pause menu explains a fair start, in a game that has one`() {
+        start(settings = Settings(timer = 0, fairStart = true))
+        compose.onNodeWithContentDescription("Pause").performClick()
+        compose.onNodeWithText("Fair start is on").assertIsDisplayed()
+    }
+
+    @Test
+    fun `without a fair start the pause menu doesn't mention it`() {
+        start()
+        compose.onNodeWithContentDescription("Pause").performClick()
+        compose.onNodeWithText("Fair start is on").assertDoesNotExist()
+    }
+
     @Test
     fun `restart offers the levels, and starts on the one tapped`() {
         start(Mode.VsCpu)
         compose.onNodeWithContentDescription("Pause").performClick()
         compose.onNodeWithText("RESTART").performClick()
-        compose.onNodeWithText("CPU LEVEL").assertExists()
+        compose.onNodeWithText("BOT LEVEL").assertExists()
 
         // The only HARD on screen until then is the button
         compose.onNodeWithText("HARD").performClick()
 
-        compose.onNodeWithText("CPU LEVEL").assertDoesNotExist()
+        compose.onNodeWithText("BOT LEVEL").assertDoesNotExist()
         compose.onNodeWithText("HARD").assertExists()
     }
 }

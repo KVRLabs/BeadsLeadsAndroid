@@ -38,13 +38,12 @@ import com.kvrae.beadsleads.presentation.theme.Tone
 
 @Composable
 internal fun AchievementsPanel(state: MenuState, send: (MenuIntent) -> Unit) {
-    CandyPanel(stringResource(R.string.achievements), tone = Tone.Red, width = if (LocalWide.current) 680.dp else 350.dp) {
+    CandyPanel(stringResource(R.string.achievements), tone = Tone.Red, width = if (LocalWide.current) 680.dp else 350.dp, footer = { BackButton(6, send) }) {
         Note(stringResource(R.string.achievements_count, state.unlocked.size, Achievement.entries.size), Modifier.enter(0))
         VSpace(12.dp)
         val tiles = @Composable { some: List<Achievement> -> some.forEach { AchievementTile(it, state) } }
         val (first, second) = Achievement.entries.chunked((Achievement.entries.size + 1) / 2)
         Halves(gap = 8.dp, top = true, first = { tiles(first) }, second = { tiles(second) })
-        BackButton(6, send)
     }
 }
 

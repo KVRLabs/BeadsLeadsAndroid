@@ -66,6 +66,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
     private val nameTwo = stringPreferencesKey("name_two")
     private val fairStart = booleanPreferencesKey("fair_start")
     private val marks = booleanPreferencesKey("marks")
+    private val tutorialOffer = booleanPreferencesKey("tutorial_offer")
 
     /**
      * Version 2.0.0's key. It was off by default and saved along with any other setting, so a 0 there doesn't mean
@@ -93,6 +94,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             nameTwo = p[nameTwo] ?: d.nameTwo,
             fairStart = p[fairStart] ?: d.fairStart,
             marks = p[marks] ?: d.marks,
+            tutorialOffer = p[tutorialOffer] ?: d.tutorialOffer,
         )
     }
 
@@ -114,6 +116,7 @@ internal class DataStoreSettingsRepository(private val store: DataStore<Preferen
             p[nameTwo] = next.nameTwo
             p[fairStart] = next.fairStart
             p[marks] = next.marks
+            p[tutorialOffer] = next.tutorialOffer
         }
     }
 }

@@ -102,11 +102,12 @@ internal fun ArcadePanel(send: (MenuIntent) -> Unit) {
 
 @Composable
 internal fun LevelPanel(settings: Settings, arcade: Boolean, send: (MenuIntent) -> Unit) {
-    CandyPanel(stringResource(R.string.cpu_level), tone = Tone.Blue) {
+    CandyPanel(stringResource(R.string.cpu_level), tone = Tone.Blue, footer = { BackButton(4, send) }) {
         FirstTo(settings, send)
+        VSpace(10.dp)
+        FairStart(settings, send)
         VSpace(14.dp)
         LevelButtons(arcade) { send(MenuIntent.Play(Mode.VsCpu, it)) }
-        BackButton(4, send)
     }
 }
 
@@ -115,7 +116,7 @@ internal fun LevelPanel(settings: Settings, arcade: Boolean, send: (MenuIntent) 
 internal fun PlayersPanel(settings: Settings, send: (MenuIntent) -> Unit) {
     var one by rememberSaveable { mutableStateOf(settings.nameOne) }
     var two by rememberSaveable { mutableStateOf(settings.nameTwo) }
-    CandyPanel(stringResource(R.string.vs_player), tone = Tone.Green, width = if (LocalWide.current) 640.dp else 330.dp) {
+    CandyPanel(stringResource(R.string.vs_player), tone = Tone.Green, width = if (LocalWide.current) 640.dp else 330.dp, footer = { BackButton(5, send) }) {
         Halves(
             first = {
                 NameField(1, Player.One, one, stringResource(R.string.player_1), ImeAction.Next) { one = it }
@@ -123,12 +124,17 @@ internal fun PlayersPanel(settings: Settings, send: (MenuIntent) -> Unit) {
             },
             second = {
                 FirstTo(settings, send)
+                FairStart(settings, send)
                 CandyButton(stringResource(R.string.play_game), { send(MenuIntent.PlayTogether(one, two)) }, Modifier.fillMaxWidth().enter(4), size = ButtonSize.Large, icon = Icons.Rounded.PlayArrow)
             },
         )
-        BackButton(5, send)
     }
 }
+
+/** Set where the game is chosen, with what it does: a rule nobody would look for in the settings */
+@Composable
+private fun FairStart(settings: Settings, send: (MenuIntent) -> Unit) =
+    SwitchTile(1, stringResource(R.string.fair_start), settings.fairStart, stringResource(R.string.fair_start_note)) { send(MenuIntent.SetFairStart(it)) }
 
 /** Single games, or a match to so many wins */
 @Composable
