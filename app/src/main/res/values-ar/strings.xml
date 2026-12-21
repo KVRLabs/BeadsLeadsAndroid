@@ -310,6 +310,9 @@
     <string name="ad_missed">لا مكافأة هذه المرة: لم يكتمل الإعلان.</string>
     <string name="undo_wait_ad">الأدوار المتبقية للتراجع: %1$d، أو الآن مع إعلان</string>
     <string name="hint_wait_ad">الأدوار المتبقية للتلميح: %1$d، أو الآن مع إعلان</string>
+    <string name="ad_privacy">خصوصية الإعلانات</string>
+    <string name="ad_privacy_note">غيّر ما وافقت عليه بشأن الإعلانات وبياناتك.</string>
+    <string name="ad_privacy_choices">خيارات الخصوصية</string>
     <string name="remove_ads">إزالة الإعلانات</string>
     <string name="remove_ads_note">لا مزيد من الإعلانات بين الجولات. إعلانات التراجع والتلميح تبقى باختيارك.</string>
     <string name="restore_purchase">استعادة الشراء</string>

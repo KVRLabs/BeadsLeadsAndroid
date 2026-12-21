@@ -1,8 +1,4 @@
-• Mode arcade avec des pouvoirs, expliqués dans le tutoriel
-• Un puzzle du jour et une collection de puzzles
-• Succès et historique des parties
-• Un bot plus fort, proposé dans le menu pause et après une partie
-• Les perles qui peuvent bouger sont mises en évidence
-• Choisis le niveau en recommençant
-• Partage tes résultats
-• Les lecteurs d’écran trouvent maintenant les perles
+• Une boutique avec six nouvelles apparences animées : perles Galaxie et Magma, plateaux Néon et Cristal, décors Lucioles et Étoiles filantes
+• Sur Google Play et AppGallery : regarde une courte pub, si tu veux, pour débloquer une apparence plus tôt ou ne pas attendre une annulation ou un indice
+• Dans la version de GitHub, des défis font gagner les apparences animées
+• Une apparence verrouillée dans les réglages dit comment la débloquer

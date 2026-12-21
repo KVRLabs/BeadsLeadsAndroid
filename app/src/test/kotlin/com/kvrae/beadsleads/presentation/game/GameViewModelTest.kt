@@ -35,6 +35,10 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import com.kvrae.beadsleads.domain.rating.AskForRating
+import com.kvrae.beadsleads.domain.rating.RatingPacing
+import com.kvrae.beadsleads.presentation.FakeRating
+import com.kvrae.beadsleads.presentation.FakeRatingPacing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -54,9 +58,10 @@ class GameViewModelTest {
     private val ads = FakeAds()
     private val adPacing = FakeAdPacing()
     private var now = 10 * AdPacing.GAP
+    private val rating = FakeRating()
 
     private fun test(settings: Settings = Settings(), body: TestScope.(GameViewModel) -> Unit) = runTest(main.dispatcher) {
-        val vm = GameViewModel(FakeSettings(settings), stats, games, CpuPlayer(main.dispatcher), RecordResult(stats), ReviewGame(main.dispatcher), UnlockAchievements(stats, FakePuzzles(), FakeAchievements()), ads, AdBreaks(ads, adPacing) { now })
+        val vm = GameViewModel(FakeSettings(settings), stats, games, CpuPlayer(main.dispatcher), RecordResult(stats), ReviewGame(main.dispatcher), UnlockAchievements(stats, FakePuzzles(), FakeAchievements()), ads, AdBreaks(ads, adPacing) { now }, AskForRating(rating, FakeRatingPacing(), stats) { now })
         backgroundScope.launch { vm.effects.toList(effects) }
         runCurrent()
         body(vm)
@@ -574,6 +579,26 @@ class GameViewModelTest {
                 runCurrent()
             }
             assertEquals("not again so soon", 1, ads.between)
+        }
+    }
+
+    @Test
+    fun `beating the bot after a few wins asks for a rating, once`() {
+        stats.stats.value = Stats(wins = mapOf(Level.Easy to RatingPacing.WINS))
+        test(Settings(timer = 0)) { vm ->
+            // Player one fills the top row with its last move
+            val almost = listOf(0 to 0, 3 to 3, 1 to 1, 4 to 4).fold(Match(Mode.VsCpu, Level.Easy, first = Player.One)) { match, (bead, to) -> match.play(Move(bead, to)) }
+            vm.send(GameIntent.Continue(SavedGame(almost, Series())))
+            runCurrent()
+            vm.play(2, 2)
+            runCurrent()
+            assertTrue(vm.state.value.match.isOver)
+            assertEquals(1, rating.asked)
+            vm.send(GameIntent.Continue(SavedGame(almost, Series())))
+            runCurrent()
+            vm.play(2, 2)
+            runCurrent()
+            assertEquals("not again so soon", 1, rating.asked)
         }
     }
 

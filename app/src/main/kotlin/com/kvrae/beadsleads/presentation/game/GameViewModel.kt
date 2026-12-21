@@ -2,6 +2,7 @@ package com.kvrae.beadsleads.presentation.game
 
 import androidx.lifecycle.viewModelScope
 import com.kvrae.beadsleads.domain.ads.AdBreaks
+import com.kvrae.beadsleads.domain.rating.AskForRating
 import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.ads.Ads
 import com.kvrae.beadsleads.domain.game.Arcade
@@ -41,6 +42,7 @@ class GameViewModel(
     private val unlock: UnlockAchievements,
     private val ads: Ads,
     private val adBreaks: AdBreaks,
+    private val askForRating: AskForRating,
 ) : MviViewModel<GameState, GameIntent, GameEffect>(GameState()) {
     /** Milliseconds left for this move, null without a timer. Apart from [state], as it changes ten times a second. */
     private val _clock = MutableStateFlow<Int?>(null)
@@ -234,6 +236,7 @@ class GameViewModel(
                 recordResult(match, series)
                 val new = unlock()
                 reduce { if (this.match == match) copy(unlocked = new) else this }
+                askForRating(match)
             }
         }
         resetClock()

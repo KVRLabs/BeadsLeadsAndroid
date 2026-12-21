@@ -38,6 +38,8 @@ import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
 import com.kvrae.beadsleads.domain.repository.ShopRepository
+import com.kvrae.beadsleads.domain.rating.RatingPacing
+import com.kvrae.beadsleads.domain.rating.RatingRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -59,6 +61,8 @@ fun achievementRepository(context: Context): AchievementRepository = DataStoreAc
 fun adRepository(context: Context): AdRepository = DataStoreAdRepository(context.applicationContext.dataStore)
 
 fun shopRepository(context: Context): ShopRepository = DataStoreShopRepository(context.applicationContext.dataStore)
+
+fun ratingRepository(context: Context): RatingRepository = DataStoreRatingRepository(context.applicationContext.dataStore)
 
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     private val sound = booleanPreferencesKey("sound")
@@ -298,5 +302,22 @@ internal class DataStoreShopRepository(private val store: DataStore<Preferences>
             p[watchedKey] = counts.map { (l, n) -> "${l.key}=$n" }.toSet()
         }
         return now
+    }
+}
+
+internal class DataStoreRatingRepository(private val store: DataStore<Preferences>) : RatingRepository {
+    private val asked = intPreferencesKey("rating_asked")
+    private val lastAt = longPreferencesKey("rating_last_at")
+
+    override val pacing = store.data.map(::read).distinctUntilChanged()
+
+    private fun read(p: Preferences) = RatingPacing(p[asked] ?: 0, p[lastAt] ?: 0L)
+
+    override suspend fun update(change: (RatingPacing) -> RatingPacing) {
+        store.edit { p ->
+            val next = change(read(p))
+            p[asked] = next.asked
+            p[lastAt] = next.lastAt
+        }
     }
 }

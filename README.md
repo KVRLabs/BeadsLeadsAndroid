@@ -26,14 +26,17 @@ This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](h
 - A daily puzzle: win in 2 to 5 moves against the best defense, and keep your days in a row going. The puzzles are found on the phone, in the solved game.
 - All 71 puzzles in a list by difficulty, with a star for each one solved without a mistake.
 - Nine achievements, each unlocking a bead palette, a board or a background.
+- A shop: six animated looks (beads, boards and backgrounds), unlocked by a few ads in the store builds and by
+  challenges in the GitHub build. A few ads also unlock an achievement's look sooner.
 - Optional: a fair start, with the center closed to the first bead, which makes perfect play a draw. Marks on the beads, to tell them apart without colors.
 - Share a win or a puzzle as a picture, with the phone's share menu.
-- A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, eight bead palettes, six boards and six backgrounds.
+- A countdown for each turn (10, 20 or 30 seconds, or off) that ticks at the end, undo and hints every few turns, stats and win streaks, ten bead palettes, eight boards and eight backgrounds.
 - Leave a game and continue it later, even after closing the app.
 - Review a finished game move by move, with the mistakes marked and the better move shown.
 - Learn by playing: a seven-step tutorial on the real board, with a lesson for each power.
 - In English, French and Arabic (right to left), switched in Settings.
-- Works offline. No account, no permissions, nothing collected.
+- Works offline, with no account. The GitHub build has no ads and collects nothing; the store builds show ads, which
+  the player mostly chooses: see [A build for each store](#a-build-for-each-store).
 
 ## The code
 
@@ -67,17 +70,32 @@ other store's:
 
 | Flavor | Where it goes | Ads and "Remove ads" |
 | --- | --- | --- |
-| `play` | Google Play | AdMob and Play Billing, to come |
-| `appgallery` | AppGallery | Huawei Ads Kit and IAP, to come |
+| `play` | Google Play | AdMob, with Google's consent form; Play Billing to come |
+| `appgallery` | AppGallery | Huawei Ads Kit, ads that aren't personalized; IAP to come |
 | `github` | GitHub releases and the website | none |
 
 What a store brings is in `src/<flavor>/.../di/ThisStore.kt`, and its libraries under `<flavor>Implementation`. The
 game only knows `Ads` and `Purchases` in `:domain`: rewarded ads end the wait for an undo or a hint, and an ad
 between games comes rarely (`AdPacing`). In the shop, a few ads unlock a look: the animated ones only that way, the
-others sooner than their achievement would (`Shop.kt`). Debug builds of every flavor play pretend ads instead, to try each place an
-ad shows.
+others sooner than their achievement would (`Shop.kt`). The GitHub build's debug build plays pretend ads, and every
+debug build pretends to sell "Remove ads", to try each place.
 
-The release workflow builds `githubRelease` for the GitHub release and `appgalleryRelease` for AppGallery.
+Debug builds of `play` and `appgallery` show the networks' test ads. Release builds need the real ad units, as Gradle
+properties (in `~/.gradle/gradle.properties`) or environment variables; without them a release build shows no ads:
+
+| Name | What it is |
+| --- | --- |
+| `ADMOB_APP_ID` | AdMob's app, `ca-app-pub-…~…` |
+| `ADMOB_REWARDED`, `ADMOB_INTERSTITIAL` | AdMob's two ad units, `ca-app-pub-…/…` |
+| `HUAWEI_REWARDED`, `HUAWEI_INTERSTITIAL` | Huawei's two ad slots |
+| `RATING_PROMPT` | `true` turns on the store's card to rate the game, in any build type |
+
+With `RATING_PROMPT=true`, a win against the bot can bring up Google Play's in-app review or AppGallery's in-app
+comments: not before 5 wins, at most 3 times, 60 days apart (`RatingPacing`). The store decides whether its card
+really shows, and only for an install that came from it. The GitHub build never asks.
+
+The release workflow builds `githubRelease` for the GitHub release and `appgalleryRelease` for AppGallery, with
+Huawei's ad slots from the repository's variables `HUAWEI_REWARDED` and `HUAWEI_INTERSTITIAL`.
 
 ## The website
 

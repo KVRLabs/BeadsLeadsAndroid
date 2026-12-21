@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<lint>
+    <!-- Huawei's Ads Kit can post a notification for an app-install ad. The game doesn't ask to post notifications,
+         so on Android 13 and up those simply don't show, which is better than asking players for it. -->
+    <issue id="NotificationPermission">
+        <ignore regexp="com\.huawei\.hms\.ads" />
+    </issue>
+</lint>

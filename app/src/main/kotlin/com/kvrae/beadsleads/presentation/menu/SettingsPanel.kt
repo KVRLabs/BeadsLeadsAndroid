@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Settings
@@ -135,6 +136,14 @@ private fun GeneralTab(state: MenuState, send: (MenuIntent) -> Unit) {
                 Modifier.fillMaxWidth().enter(4), Tone.Red, ButtonSize.Small, Icons.Rounded.Refresh,
             )
             if (state.sellsAdRemoval) AdRemovalTile(5, state, send)
+            // Where the law asks for it, the choices made on the ad network's form can be changed
+            if (state.adPrivacy) Tile(5) {
+                Column(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp)) {
+                    Label(stringResource(R.string.ad_privacy), 18.sp)
+                    Note(stringResource(R.string.ad_privacy_note), align = TextAlign.Start)
+                    CandyButton(stringResource(R.string.ad_privacy_choices), { send(MenuIntent.AdPrivacy) }, Modifier.fillMaxWidth(), Tone.Cream, ButtonSize.Small, Icons.Rounded.PrivacyTip)
+                }
+            }
         },
     )
 }

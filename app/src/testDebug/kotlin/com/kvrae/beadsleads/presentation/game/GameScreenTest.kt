@@ -27,6 +27,9 @@ import com.kvrae.beadsleads.presentation.FakeGames
 import com.kvrae.beadsleads.presentation.FakePuzzles
 import com.kvrae.beadsleads.presentation.FakeSettings
 import com.kvrae.beadsleads.presentation.FakeStats
+import com.kvrae.beadsleads.domain.rating.AskForRating
+import com.kvrae.beadsleads.domain.rating.NoRating
+import com.kvrae.beadsleads.presentation.FakeRatingPacing
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,6 +50,7 @@ class GameScreenTest {
         val vm = GameViewModel(
             FakeSettings(settings), stats, FakeGames(), CpuPlayer(), RecordResult(stats), ReviewGame(),
             UnlockAchievements(stats, FakePuzzles(), FakeAchievements()), NoAds, AdBreaks(NoAds, FakeAdPacing()) { 0L },
+            AskForRating(NoRating, FakeRatingPacing(), stats) { 0L },
         )
         compose.setContent {
             val state by vm.state.collectAsStateWithLifecycle()
