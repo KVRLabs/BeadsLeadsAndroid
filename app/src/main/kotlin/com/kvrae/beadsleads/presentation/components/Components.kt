@@ -90,6 +90,7 @@ import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Player
 import com.kvrae.beadsleads.presentation.feedback.Cue
 import com.kvrae.beadsleads.presentation.feedback.LocalFeedback
+import com.kvrae.beadsleads.presentation.theme.BeadMotion
 import com.kvrae.beadsleads.presentation.theme.Candy
 import com.kvrae.beadsleads.presentation.theme.LocalBeads
 import com.kvrae.beadsleads.presentation.theme.LocalFonts
@@ -339,8 +340,14 @@ private fun Modifier.fadingEdges(scroll: ScrollState, edge: Dp = 28.dp) = graphi
 
 // ---------- Beads ----------
 
-/** Glossy candy bead: shine, body shading, cocoa outline and a small drop shadow. With a [mark], player one's ring or player two's cross. */
-fun DrawScope.bead(color: Color, center: Offset = this.center, radius: Float = size.minDimension / 2, line: Float = Outline.toPx(), mark: Player? = null) {
+/**
+ * Glossy candy bead: shine, body shading, cocoa outline and a small drop shadow. With a [mark], player one's ring or
+ * player two's cross; with a [motion], what moves inside at [time].
+ */
+fun DrawScope.bead(
+    color: Color, center: Offset = this.center, radius: Float = size.minDimension / 2, line: Float = Outline.toPx(), mark: Player? = null,
+    motion: BeadMotion? = null, time: Float = 0f,
+) {
     // A gradient needs a radius: beads shrinking away in an animation get here with none
     if (radius <= line) return
     drawCircle(Candy.Ink.copy(alpha = 0.35f), radius, center + Offset(0f, radius * 0.13f))
@@ -357,6 +364,7 @@ fun DrawScope.bead(color: Color, center: Offset = this.center, radius: Float = s
         r,
         center,
     )
+    if (motion != null) beadMotion(motion, color, center, r, time)
     drawCircle(Color.White.copy(alpha = 0.9f), r * 0.19f, center + Offset(-r * 0.36f, -r * 0.46f))
     if (mark == null) return
     // White on a wider dark line, so it shows on every color
@@ -372,8 +380,11 @@ fun DrawScope.bead(color: Color, center: Offset = this.center, radius: Float = s
 
 @Composable
 fun BeadDot(player: Player, size: Dp, modifier: Modifier = Modifier, marked: Boolean = LocalBeads.current.marks) {
-    val color = LocalBeads.current[player]
-    Canvas(modifier.size(size)) { bead(color, line = minOf(Outline.toPx(), this.size.minDimension * 0.11f), mark = player.takeIf { marked }) }
+    val beads = LocalBeads.current
+    val time = lookTime(beads.motion != null)
+    Canvas(modifier.size(size)) {
+        bead(beads[player], line = minOf(Outline.toPx(), this.size.minDimension * 0.11f), mark = player.takeIf { marked }, motion = beads.motion, time = time.value)
+    }
 }
 
 /** CPU level as dots: one filled per step */

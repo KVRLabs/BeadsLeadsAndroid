@@ -8,6 +8,9 @@ import kotlinx.coroutines.flow.flowOf
  * says which, so the game plays the same with any of them.
  */
 interface Ads {
+    /** This build has an ad network at all: the GitHub one hasn't */
+    val offered: Boolean get() = true
+
     /** A rewarded ad can be offered now: false without a network, or before one has loaded */
     val canReward: Flow<Boolean>
 
@@ -20,6 +23,7 @@ interface Ads {
 
 /** A build without ads: nothing is offered, and nothing plays */
 object NoAds : Ads {
+    override val offered = false
     override val canReward: Flow<Boolean> = flowOf(false)
     override suspend fun reward() = false
     override suspend fun interstitial() = Unit

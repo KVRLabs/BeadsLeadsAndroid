@@ -180,4 +180,14 @@ class DataStoreRepositoriesTest {
         ads.update { it.copy(adFree = true) }
         assertEquals(AdPacing(adFree = true, gamesSince = 2, lastAt = 1_000), ads.pacing.first())
     }
+
+    @Test
+    fun `ads watched for looks add up, each on its own`() = runTest {
+        val shop = DataStoreShopRepository(store)
+        assertEquals(emptyMap<Any, Int>(), shop.watched.first())
+        shop.addWatched(BoardStyle.Neon)
+        assertEquals(2, shop.addWatched(BoardStyle.Neon))
+        shop.addWatched(BeadColors.Galaxy)
+        assertEquals(mapOf(BoardStyle.Neon to 2, BeadColors.Galaxy to 1), shop.watched.first())
+    }
 }

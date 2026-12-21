@@ -1,6 +1,11 @@
 package com.kvrae.beadsleads.presentation.components
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -42,18 +47,24 @@ val Look.title get() = when (this) {
     BeadColors.Ember -> R.string.ember
     BeadColors.Jungle -> R.string.jungle
     BeadColors.Gold -> R.string.gold
+    BeadColors.Galaxy -> R.string.galaxy
+    BeadColors.Magma -> R.string.magma
     Background.Sand -> R.string.sand
     Background.Garden -> R.string.garden
     Background.Ocean -> R.string.ocean
     Background.Night -> R.string.night
     Background.Volcano -> R.string.volcano
     Background.Aurora -> R.string.aurora
+    Background.Fireflies -> R.string.fireflies
+    Background.Starfall -> R.string.starfall
     BoardStyle.Honey -> R.string.honey
     BoardStyle.Walnut -> R.string.walnut
     BoardStyle.Ice -> R.string.ice
     BoardStyle.Rose -> R.string.rose
     BoardStyle.Mint -> R.string.mint
     BoardStyle.Lilac -> R.string.lilac
+    BoardStyle.Neon -> R.string.neon
+    BoardStyle.Crystal -> R.string.crystal
 }
 
 private val Look.kind get() = when (this) {
@@ -96,10 +107,33 @@ val Achievement.task get() = when (this) {
 fun LookSwatch(look: Look) {
     when (look) {
         is BeadColors -> Row(horizontalArrangement = Arrangement.spacedBy((-4).dp)) {
-            listOf(look.palette.one, look.palette.two).forEach { color -> Canvas(Modifier.size(18.dp)) { bead(color, line = 2.dp.toPx()) } }
+            val palette = look.palette
+            val time = lookTime(palette.motion != null)
+            listOf(palette.one, palette.two).forEach { color -> Canvas(Modifier.size(18.dp)) { bead(color, line = 2.dp.toPx(), motion = palette.motion, time = time.value) } }
         }
         is BoardStyle -> Box(Modifier.size(18.dp).outlined(look.colors.face, 99.dp, 2.dp))
         is Background -> Box(Modifier.size(18.dp).outlined(look.scene.swatch, 99.dp, 2.dp))
+    }
+}
+
+/** A bigger sample, moving as it does in the game: both beads, a small board, or a window on the background */
+@Composable
+fun LookPreview(look: Look, size: Dp, modifier: Modifier = Modifier) {
+    when (look) {
+        is BeadColors -> {
+            val palette = look.palette
+            val time = lookTime(palette.motion != null)
+            Canvas(modifier.size(size)) {
+                val r = this.size.minDimension * 0.27f
+                val line = 2.dp.toPx()
+                bead(palette.one, Offset(r * 1.05f, this.size.height - r * 1.15f), r, line, motion = palette.motion, time = time.value)
+                bead(palette.two, Offset(this.size.width - r * 1.05f, r * 1.15f), r, line, motion = palette.motion, time = time.value + 0.7f)
+            }
+        }
+        is BoardStyle -> BoardArt(look, modifier.size(size))
+        is Background -> Box(modifier.size(size).outlined(Candy.Ink, 14.dp, 0.dp).padding(2.dp).clip(RoundedCornerShape(12.dp))) {
+            Scenery(look.scene, Modifier.fillMaxSize())
+        }
     }
 }
 

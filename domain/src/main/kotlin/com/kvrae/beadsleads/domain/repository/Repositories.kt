@@ -2,6 +2,7 @@ package com.kvrae.beadsleads.domain.repository
 
 import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.model.Achievement
+import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
@@ -40,6 +41,14 @@ interface PuzzleRepository {
 interface AdRepository {
     val pacing: Flow<AdPacing>
     suspend fun update(change: (AdPacing) -> AdPacing)
+}
+
+interface ShopRepository {
+    /** The ads watched for each look that has a price */
+    val watched: Flow<Map<Look, Int>>
+
+    /** One more ad for [look]. Returns the count now. */
+    suspend fun addWatched(look: Look): Int
 }
 
 interface AchievementRepository {

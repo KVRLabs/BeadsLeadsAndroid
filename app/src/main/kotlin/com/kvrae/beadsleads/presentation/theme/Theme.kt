@@ -35,8 +35,11 @@ enum class Tone(val fill: Color, val lip: Color) {
     Cream(Candy.Cream, Color(0xFFE8CFA6)),
 }
 
+/** How a bead of the shop's moves inside */
+enum class BeadMotion { Galaxy, Magma }
+
 @Immutable
-data class BeadPalette(val one: Color, val two: Color, val marks: Boolean = false) {
+data class BeadPalette(val one: Color, val two: Color, val marks: Boolean = false, val motion: BeadMotion? = null) {
     operator fun get(player: Player) = if (player == Player.One) one else two
 }
 
@@ -50,6 +53,8 @@ val BeadColors.palette
         BeadColors.Ember -> BeadPalette(Color(0xFFFF6A2B), Color(0xFF3B55C4))
         BeadColors.Jungle -> BeadPalette(Color(0xFF1E9E57), Color(0xFFFF8AC0))
         BeadColors.Gold -> BeadPalette(Color(0xFFFFC61F), Color(0xFF4A4F6E))
+        BeadColors.Galaxy -> BeadPalette(Color(0xFF5B4BFF), Color(0xFFD13BFF), motion = BeadMotion.Galaxy)
+        BeadColors.Magma -> BeadPalette(Color(0xFFFF5A1F), Color(0xFF8C2BD9), motion = BeadMotion.Magma)
     }
 
 val LocalBeads = staticCompositionLocalOf { BeadColors.Classic.palette }

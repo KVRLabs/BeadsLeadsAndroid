@@ -9,6 +9,7 @@ import com.kvrae.beadsleads.data.adRepository
 import com.kvrae.beadsleads.data.gameRepository
 import com.kvrae.beadsleads.data.puzzleRepository
 import com.kvrae.beadsleads.data.settingsRepository
+import com.kvrae.beadsleads.data.shopRepository
 import com.kvrae.beadsleads.data.statsRepository
 import com.kvrae.beadsleads.domain.ads.AdBreaks
 import com.kvrae.beadsleads.domain.usecase.CpuPlayer
@@ -40,12 +41,13 @@ class AppContainer(context: Application) {
     private val ads = pretend ?: store.ads
     private val purchases = pretend ?: store.purchases
     private val adPacing = adRepository(context)
+    private val shop = shopRepository(context)
     private val adBreaks = AdBreaks(ads, adPacing, System::currentTimeMillis)
 
     val viewModels = viewModelFactory {
         initializer { AppViewModel(settings) }
         initializer { TutorialViewModel(settings) }
-        initializer { MenuViewModel(settings, stats, games, puzzles, achievements, unlock, FindPuzzle(), purchases, adPacing, today) }
+        initializer { MenuViewModel(settings, stats, games, puzzles, achievements, unlock, FindPuzzle(), purchases, adPacing, ads, shop, today) }
         initializer { GameViewModel(settings, stats, games, CpuPlayer(), RecordResult(stats), ReviewGame(), unlock, ads, adBreaks) }
         initializer { PuzzleViewModel(settings, puzzles, FindPuzzle(), CpuPlayer(), unlock, today) }
     }

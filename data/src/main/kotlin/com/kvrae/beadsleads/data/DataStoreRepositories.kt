@@ -21,7 +21,9 @@ import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
+import com.kvrae.beadsleads.domain.model.LOOKS
 import com.kvrae.beadsleads.domain.model.Language
+import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
@@ -29,11 +31,13 @@ import com.kvrae.beadsleads.domain.model.Series
 import com.kvrae.beadsleads.domain.model.Settings
 import com.kvrae.beadsleads.domain.model.Starter
 import com.kvrae.beadsleads.domain.model.Stats
+import com.kvrae.beadsleads.domain.model.key
 import com.kvrae.beadsleads.domain.repository.AchievementRepository
 import com.kvrae.beadsleads.domain.repository.AdRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
+import com.kvrae.beadsleads.domain.repository.ShopRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -53,6 +57,8 @@ fun puzzleRepository(context: Context): PuzzleRepository = DataStorePuzzleReposi
 fun achievementRepository(context: Context): AchievementRepository = DataStoreAchievementRepository(context.applicationContext.dataStore)
 
 fun adRepository(context: Context): AdRepository = DataStoreAdRepository(context.applicationContext.dataStore)
+
+fun shopRepository(context: Context): ShopRepository = DataStoreShopRepository(context.applicationContext.dataStore)
 
 internal class DataStoreSettingsRepository(private val store: DataStore<Preferences>) : SettingsRepository {
     private val sound = booleanPreferencesKey("sound")
@@ -262,5 +268,29 @@ internal class DataStoreAdRepository(private val store: DataStore<Preferences>) 
             p[gamesSince] = next.gamesSince
             p[lastAt] = next.lastAt
         }
+    }
+}
+
+/** Each look's ads, such as `BoardStyle.Neon=2`, under its [key] */
+internal class DataStoreShopRepository(private val store: DataStore<Preferences>) : ShopRepository {
+    private val watchedKey = stringSetPreferencesKey("looks_watched")
+
+    override val watched = store.data.map(::read).distinctUntilChanged()
+
+    private fun read(p: Preferences): Map<Look, Int> = p[watchedKey].orEmpty().mapNotNull { entry ->
+        val (key, count) = entry.split("=").takeIf { it.size == 2 } ?: return@mapNotNull null
+        val look = LOOKS.find { it.key == key } ?: return@mapNotNull null
+        count.toIntOrNull()?.let { look to it }
+    }.toMap()
+
+    override suspend fun addWatched(look: Look): Int {
+        var now = 0
+        store.edit { p ->
+            val counts = read(p).toMutableMap()
+            now = (counts[look] ?: 0) + 1
+            counts[look] = now
+            p[watchedKey] = counts.map { (l, n) -> "${l.key}=$n" }.toSet()
+        }
+        return now
     }
 }

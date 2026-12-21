@@ -193,6 +193,30 @@
     <string name="rose">ROSE</string>
     <string name="mint">MENTHE</string>
     <string name="lilac">LILAS</string>
+    <string name="galaxy">GALAXIE</string>
+    <string name="magma">MAGMA</string>
+    <string name="neon">NÉON</string>
+    <string name="crystal">CRISTAL</string>
+    <string name="fireflies">LUCIOLES</string>
+    <string name="starfall">ÉTOILES FILANTES</string>
+    <string name="shop">BOUTIQUE</string>
+    <string name="shop_exclusive">AVEC DES PUBS</string>
+    <string name="shop_exclusive_note">Des apparences animées introuvables ailleurs. Quelques pubs débloquent chacune.</string>
+    <string name="shop_earn">À JOUER OU À REGARDER</string>
+    <string name="shop_earn_note">Un succès débloque chacune. Ou obtiens-la plus tôt avec quelques pubs.</string>
+    <!-- Counted by the ads it takes: the second number -->
+    <plurals name="ads_watched">
+        <item quantity="one">%1$d/%2$d pub</item>
+        <item quantity="many">%1$d/%2$d pubs</item>
+        <item quantity="other">%1$d/%2$d pubs</item>
+    </plurals>
+    <string name="use_look">L\'UTILISER</string>
+    <string name="in_use">Utilisée</string>
+    <string name="look_unlocked">Débloquée ! Elle est à toi.</string>
+    <string name="no_ad_now">Pas de pub pour l\'instant. Réessaie dans un moment.</string>
+    <string name="shop_no_ads">Les pubs les débloquent dans les versions Google Play et AppGallery du jeu.</string>
+    <string name="or_task">Ou : %1$s</string>
+    <string name="only_in_shop">Seulement dans la boutique</string>
     <string name="first_to">DURÉE</string>
     <string name="single_game">1 PARTIE</string>
     <string name="wins">%1$d GAGNÉES</string>

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.QuestionMark
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -58,7 +59,7 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
         Backdrop(Scene.Sunset, beads = true)
         key(state.panel) {
             // The long panels scroll inside their card, under a back button that stays in reach
-            ScrollCentered(scroll = state.panel !in setOf(MenuPanel.Level, MenuPanel.Players, MenuPanel.Puzzles, MenuPanel.Settings, MenuPanel.Stats, MenuPanel.Achievements)) {
+            ScrollCentered(scroll = state.panel !in setOf(MenuPanel.Level, MenuPanel.Players, MenuPanel.Puzzles, MenuPanel.Settings, MenuPanel.Stats, MenuPanel.Achievements, MenuPanel.Shop)) {
                 when (state.panel) {
                     MenuPanel.Main -> MainMenu(state, send)
                     MenuPanel.Modes -> ModesPanel(send)
@@ -69,6 +70,7 @@ fun MenuScreen(state: MenuState, send: (MenuIntent) -> Unit) {
                     MenuPanel.Settings -> SettingsPanel(state, send)
                     MenuPanel.Stats -> StatsPanel(state.stats, send)
                     MenuPanel.Achievements -> AchievementsPanel(state, send)
+                    MenuPanel.Shop -> ShopPanel(state, send)
                 }
             }
         }
@@ -108,13 +110,16 @@ private fun MainMenu(state: MenuState, send: (MenuIntent) -> Unit) {
                 classic(Modifier.fillMaxWidth())
                 arcade(Modifier.fillMaxWidth())
             }
-            Box(Modifier.enter(1)) {
-                CandyButton(stringResource(R.string.puzzles), { send(MenuIntent.Open(MenuPanel.Puzzles)) }, Modifier.fillMaxWidth(), Tone.Blue, icon = Icons.Rounded.Extension)
-                // Today's is still to solve
-                if (!state.puzzleSolved) {
-                    val waiting = stringResource(R.string.daily_puzzle)
-                    Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp).size(24.dp).outlined(Candy.Yellow, 99.dp, 3.dp).semantics { contentDescription = waiting }, Alignment.Center) { Label("1", 14.sp) }
+            Row(Modifier.fillMaxWidth().enter(1), Arrangement.spacedBy(12.dp)) {
+                Box(Modifier.weight(1f)) {
+                    CandyButton(stringResource(R.string.puzzles), { send(MenuIntent.Open(MenuPanel.Puzzles)) }, Modifier.fillMaxWidth(), Tone.Blue, icon = Icons.Rounded.Extension)
+                    // Today's is still to solve
+                    if (!state.puzzleSolved) {
+                        val waiting = stringResource(R.string.daily_puzzle)
+                        Box(Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp).size(24.dp).outlined(Candy.Yellow, 99.dp, 3.dp).semantics { contentDescription = waiting }, Alignment.Center) { Label("1", 14.sp) }
+                    }
                 }
+                CandyButton(stringResource(R.string.shop), { send(MenuIntent.Open(MenuPanel.Shop)) }, Modifier.weight(1f), Tone.Red, icon = Icons.Rounded.Storefront)
             }
             // The rest is needed less often: icons only, which screen readers name
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally)) {

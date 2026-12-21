@@ -208,6 +208,29 @@
     <string name="rose">ROSE</string>
     <string name="mint">MINT</string>
     <string name="lilac">LILAC</string>
+    <string name="galaxy">GALAXY</string>
+    <string name="magma">MAGMA</string>
+    <string name="neon">NEON</string>
+    <string name="crystal">CRYSTAL</string>
+    <string name="fireflies">FIREFLIES</string>
+    <string name="starfall">STARFALL</string>
+    <string name="shop">SHOP</string>
+    <string name="shop_exclusive">ONLY WITH ADS</string>
+    <string name="shop_exclusive_note">Animated looks you won\'t find anywhere else. A few ads unlock each one.</string>
+    <string name="shop_earn">PLAY OR WATCH</string>
+    <string name="shop_earn_note">An achievement unlocks each of these. Or have it sooner with a few ads.</string>
+    <!-- Counted by the ads it takes: the second number -->
+    <plurals name="ads_watched">
+        <item quantity="one">%1$d/%2$d ad</item>
+        <item quantity="other">%1$d/%2$d ads</item>
+    </plurals>
+    <string name="use_look">USE IT</string>
+    <string name="in_use">In use</string>
+    <string name="look_unlocked">Unlocked! It\'s yours.</string>
+    <string name="no_ad_now">No ad right now. Try again in a moment.</string>
+    <string name="shop_no_ads">Ads unlock these in the Google Play and AppGallery versions of the game.</string>
+    <string name="or_task">Or: %1$s</string>
+    <string name="only_in_shop">Only in the shop</string>
     <string name="first_to">LENGTH</string>
     <string name="single_game">1 GAME</string>
     <string name="wins">%1$d WINS</string>

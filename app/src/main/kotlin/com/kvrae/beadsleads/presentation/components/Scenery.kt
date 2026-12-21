@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.kvrae.beadsleads.domain.game.Beads
@@ -42,7 +43,12 @@ enum class Scene(
     Night(listOf(Color(0xFF3A3F86), Color(0xFF1B2154)), listOf(Color(0xFF2C3278), Color(0xFF232866), Color(0xFF1A1D50)), Color(0xFFFFE9A0), false),
     Volcano(listOf(Color(0xFF4A1B3A), Color(0xFFB53A3A), Color(0xFFF2843F)), listOf(Color(0xFF7C2C3C), Color(0xFF5B1F35), Color(0xFF3E152B)), Color(0xFFFFC35A), false),
     Aurora(listOf(Color(0xFF16204F), Color(0xFF1E5C82), Color(0xFF4CC3A4)), listOf(Color(0xFFB9D9EE), Color(0xFF93C1E0), Color(0xFF6FA4CC)), Color.White, false),
+    Fireflies(listOf(Color(0xFF0E2A2A), Color(0xFF1C4A3A), Color(0xFF3D6B3F)), listOf(Color(0xFF1F4D33), Color(0xFF173D29), Color(0xFF0F2E1F)), Color(0xFFCFF27A), false),
+    Starfall(listOf(Color(0xFF0B0F3A), Color(0xFF2A1B6B), Color(0xFF6B3A9E)), listOf(Color(0xFF3A2A7A), Color(0xFF2B1F63), Color(0xFF1C1449)), Color.White, false),
 }
+
+/** Moves: see sceneMotion */
+val Scene.animated get() = this == Scene.Fireflies || this == Scene.Starfall
 
 /** One colour to tell a scene by */
 val Scene.swatch get() = hills.first()
@@ -54,14 +60,20 @@ val Background.scene get() = when (this) {
     Background.Night -> Scene.Night
     Background.Volcano -> Scene.Volcano
     Background.Aurora -> Scene.Aurora
+    Background.Fireflies -> Scene.Fireflies
+    Background.Starfall -> Scene.Starfall
 }
 
 @Composable
 fun Scenery(scene: Scene, modifier: Modifier = Modifier) {
+    val time = lookTime(scene.animated)
     Spacer(
         modifier.drawWithCache {
             val art = SceneryArt(scene, size)
-            onDrawBehind { with(art) { draw() } }
+            onDrawBehind {
+                with(art) { draw() }
+                if (scene.animated) sceneMotion(scene == Scene.Fireflies, time.value)
+            }
         },
     )
 }
@@ -88,7 +100,7 @@ internal class SceneryArt(private val scene: Scene, size: Size) {
 }
 
 /** Skies the sun would look wrong in */
-private val DARK = setOf(Scene.Night, Scene.Volcano, Scene.Aurora)
+private val DARK = setOf(Scene.Night, Scene.Volcano, Scene.Aurora, Scene.Fireflies, Scene.Starfall)
 
 /** Everything below a wavy line [top] of the way down */
 private fun hill(size: Size, top: Float, height: Float, waves: Float, shift: Float) = Path().apply {
@@ -112,7 +124,7 @@ private fun DrawScope.bit(scene: Scene, at: Offset, scale: Float, turn: Float) {
     when (scene) {
         Scene.Sunset -> drawCircle(scene.scatter.copy(alpha = 0.4f), r * 0.7f, at)
         Scene.Ocean -> drawCircle(scene.scatter.copy(alpha = 0.6f), r, at, style = Stroke(1.5.dp.toPx()))
-        Scene.Night, Scene.Volcano, Scene.Aurora -> drawCircle(scene.scatter.copy(alpha = 0.75f), r * 0.45f, at)
+        Scene.Night, Scene.Volcano, Scene.Aurora, Scene.Fireflies, Scene.Starfall -> drawCircle(scene.scatter.copy(alpha = 0.75f), r * 0.45f, at)
         Scene.Sand -> drawOval(scene.scatter.copy(alpha = 0.35f), at, Size(r * 1.7f, r))
         Scene.Garden -> rotate(turn, at) {
             val leaf = Size(r * 2.6f, r * 1.2f)
@@ -135,6 +147,8 @@ private val Ice = BoardColors(Color(0xFFFFFFFF), Color(0xFF8DBFDD), Color(0xFFE6
 private val Rose = BoardColors(Color(0xFFFFE3EA), Color(0xFFC9607F), Color(0xFFFFBFCF), Color(0xFFF595AE), Color(0xFFFFDCE5), Color(0xFF96405B))
 private val Mint = BoardColors(Color(0xFFE0FFF1), Color(0xFF4FA98A), Color(0xFFB5F0D6), Color(0xFF85D9B8), Color(0xFFDDFBEE), Color(0xFF2F7A62))
 private val Lilac = BoardColors(Color(0xFFF1E7FF), Color(0xFF8A6AC2), Color(0xFFD9C4FA), Color(0xFFBB9EEB), Color(0xFFEBDDFF), Color(0xFF604592))
+private val Neon = BoardColors(Color(0xFF5B4C9E), Color(0xFF130C2E), Color(0xFF2A1F5C), Color(0xFF160F38), Color(0xFF3A2D78), Color(0xFF0B0720))
+private val Crystal = BoardColors(Color(0xFFFFFFFF), Color(0xFF9F8FD9), Color(0xFFEAF2FF), Color(0xFFC9D2FA), Color(0xFFFFFFFF), Color(0xFF6E6AB8))
 
 val BoardStyle.colors get() = when (this) {
     BoardStyle.Honey -> Honey
@@ -143,13 +157,20 @@ val BoardStyle.colors get() = when (this) {
     BoardStyle.Rose -> Rose
     BoardStyle.Mint -> Mint
     BoardStyle.Lilac -> Lilac
+    BoardStyle.Neon -> Neon
+    BoardStyle.Crystal -> Crystal
 }
+
+val BoardStyle.animated get() = this == BoardStyle.Neon || this == BoardStyle.Crystal
 
 /** The board, with its lines carved in. The points are the game's to draw. */
 @Composable
-fun BoardArt(style: BoardStyle, modifier: Modifier = Modifier) = Canvas(modifier) { board(style, size.minDimension) }
+fun BoardArt(style: BoardStyle, modifier: Modifier = Modifier) {
+    val time = lookTime(style.animated)
+    Canvas(modifier) { board(style, size.minDimension, time.value) }
+}
 
-fun DrawScope.board(style: BoardStyle, side: Float) {
+fun DrawScope.board(style: BoardStyle, side: Float, time: Float = 0f) {
     val colors = style.colors
     val line = (side * 0.018f).coerceAtLeast(2.dp.toPx())
     fun slab(inset: Float, brush: Brush) = drawRoundRect(brush, Offset(inset, inset), Size(side - 2 * inset, side - 2 * inset), CornerRadius(side * 0.11f - inset))
@@ -163,6 +184,9 @@ fun DrawScope.board(style: BoardStyle, side: Float) {
     val light = Offset(0f, side * 0.008f)
     Beads.LINES.forEach { drawLine(colors.carvedLight, at(it[0]) + light, at(it[2]) + light, carved, StrokeCap.Round) }
     Beads.LINES.forEach { drawLine(colors.carved, at(it[0]), at(it[2]), carved, StrokeCap.Round) }
+    if (style.animated) clipRect(line * 2, line * 2, side - line * 2, side - line * 2) {
+        boardMotion(style == BoardStyle.Neon, side, Beads.LINES.map { at(it[0]) to at(it[2]) }, time)
+    }
 }
 
 /** The game's sign: three beads in a line. Drawn around the centre, [width] wide. */

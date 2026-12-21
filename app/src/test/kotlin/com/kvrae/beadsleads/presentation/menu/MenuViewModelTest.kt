@@ -8,6 +8,9 @@ import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.model.Background
 import com.kvrae.beadsleads.domain.model.BeadColors
 import com.kvrae.beadsleads.domain.model.BoardStyle
+import org.junit.Assert.assertNull
+import com.kvrae.beadsleads.presentation.FakeShop
+import com.kvrae.beadsleads.presentation.FakeAds
 import com.kvrae.beadsleads.domain.model.Language
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
@@ -48,7 +51,9 @@ class MenuViewModelTest {
     private var day = 100L
     private val purchases = FakePurchases()
     private val adPacing = FakeAdPacing()
-    private val vm by lazy { MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(main.dispatcher), purchases, adPacing) { day } }
+    private val ads = FakeAds()
+    private val shop = FakeShop()
+    private val vm by lazy { MenuViewModel(settings, stats, games, puzzles, achievements, UnlockAchievements(stats, puzzles, achievements), FindPuzzle(main.dispatcher), purchases, adPacing, ads, shop) { day } }
 
     @Test
     fun `back goes from the levels to the modes to the menu`() {
@@ -66,6 +71,63 @@ class MenuViewModelTest {
         assertEquals(BoardStyle.Honey, settings.settings.value.board)
         achievements.add(listOf(Achievement.FirstWin))
         runCurrent()
+        vm.send(MenuIntent.SetBoard(BoardStyle.Rose))
+        runCurrent()
+        assertEquals(BoardStyle.Rose, settings.settings.value.board)
+    }
+
+    @Test
+    fun `ads unlock a look of the shop once there have been enough, and it can be used`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Shop))
+        runCurrent()
+        repeat(3) {
+            vm.send(MenuIntent.WatchFor(BoardStyle.Neon))
+            runCurrent()
+        }
+        assertEquals(3, ads.rewarded)
+        assertNull(vm.state.value.shopNote)
+        vm.send(MenuIntent.Use(BoardStyle.Neon))
+        runCurrent()
+        assertEquals(BoardStyle.Honey, settings.settings.value.board)
+
+        vm.send(MenuIntent.WatchFor(BoardStyle.Neon))
+        runCurrent()
+        assertEquals(ShopNote(BoardStyle.Neon, ShopNote.Kind.Unlocked), vm.state.value.shopNote)
+        assertTrue(vm.state.value.canUse(BoardStyle.Neon))
+        vm.send(MenuIntent.Use(BoardStyle.Neon))
+        runCurrent()
+        assertEquals(BoardStyle.Neon, settings.settings.value.board)
+        // Nothing more to watch for it
+        vm.send(MenuIntent.WatchFor(BoardStyle.Neon))
+        runCurrent()
+        assertEquals(4, ads.rewarded)
+    }
+
+    @Test
+    fun `an ad not watched to the end, or none loaded, counts for nothing`() = runTest(main.dispatcher) {
+        ads.earns = false
+        vm.send(MenuIntent.Open(MenuPanel.Shop))
+        runCurrent()
+        vm.send(MenuIntent.WatchFor(BeadColors.Galaxy))
+        runCurrent()
+        assertEquals(ShopNote(BeadColors.Galaxy, ShopNote.Kind.Missed), vm.state.value.shopNote)
+        assertEquals(emptyMap<Any, Int>(), shop.watched.value)
+        ads.canReward.value = false
+        runCurrent()
+        vm.send(MenuIntent.WatchFor(BeadColors.Galaxy))
+        runCurrent()
+        assertEquals(ShopNote(BeadColors.Galaxy, ShopNote.Kind.NoAd), vm.state.value.shopNote)
+        assertEquals(1, ads.rewarded)
+    }
+
+    @Test
+    fun `a look of an achievement can be had sooner with ads`() = runTest(main.dispatcher) {
+        vm.send(MenuIntent.Open(MenuPanel.Shop))
+        runCurrent()
+        repeat(3) {
+            vm.send(MenuIntent.WatchFor(BoardStyle.Rose))
+            runCurrent()
+        }
         vm.send(MenuIntent.SetBoard(BoardStyle.Rose))
         runCurrent()
         assertEquals(BoardStyle.Rose, settings.settings.value.board)

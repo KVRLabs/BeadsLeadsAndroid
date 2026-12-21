@@ -4,6 +4,7 @@ import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.ads.Ads
 import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.domain.model.Achievement
+import com.kvrae.beadsleads.domain.model.Look
 import com.kvrae.beadsleads.domain.model.PuzzleCollection
 import com.kvrae.beadsleads.domain.model.PuzzleProgress
 import com.kvrae.beadsleads.domain.model.SavedGame
@@ -14,6 +15,7 @@ import com.kvrae.beadsleads.domain.repository.AdRepository
 import com.kvrae.beadsleads.domain.repository.GameRepository
 import com.kvrae.beadsleads.domain.repository.PuzzleRepository
 import com.kvrae.beadsleads.domain.repository.SettingsRepository
+import com.kvrae.beadsleads.domain.repository.ShopRepository
 import com.kvrae.beadsleads.domain.repository.StatsRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,7 +60,7 @@ class FakeAdPacing(pacing: AdPacing = AdPacing()) : AdRepository {
 }
 
 /** Ads that answer at once: [earns] says whether a rewarded one is watched to the end */
-class FakeAds(ready: Boolean = true, var earns: Boolean = true) : Ads {
+class FakeAds(ready: Boolean = true, var earns: Boolean = true, override val offered: Boolean = true) : Ads {
     override val canReward = MutableStateFlow(ready)
     var rewarded = 0
     var between = 0
@@ -68,6 +70,14 @@ class FakeAds(ready: Boolean = true, var earns: Boolean = true) : Ads {
     }
     override suspend fun interstitial() {
         between++
+    }
+}
+
+class FakeShop : ShopRepository {
+    override val watched = MutableStateFlow<Map<Look, Int>>(emptyMap())
+    override suspend fun addWatched(look: Look): Int {
+        watched.update { it + (look to (it[look] ?: 0) + 1) }
+        return watched.value.getValue(look)
     }
 }
 

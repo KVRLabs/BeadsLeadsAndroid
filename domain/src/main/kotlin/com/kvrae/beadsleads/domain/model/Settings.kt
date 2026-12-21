@@ -1,11 +1,12 @@
 package com.kvrae.beadsleads.domain.model
 
-/** How a part of the game looks. Some have to be unlocked: see [Achievement]. */
+/** How a part of the game looks. Some have to be unlocked: by an [Achievement], or with ads in the shop, see [adPrice]. */
 sealed interface Look
 
-enum class BeadColors : Look { Classic, Lemon, Berry, Royal, Frost, Ember, Jungle, Gold }
-enum class Background : Look { Sand, Garden, Ocean, Night, Volcano, Aurora }
-enum class BoardStyle : Look { Honey, Walnut, Ice, Rose, Mint, Lilac }
+/** New ones go at the end of each, where the [EXCLUSIVE] ones are: some are saved by their place */
+enum class BeadColors : Look { Classic, Lemon, Berry, Royal, Frost, Ember, Jungle, Gold, Galaxy, Magma }
+enum class Background : Look { Sand, Garden, Ocean, Night, Volcano, Aurora, Fireflies, Starfall }
+enum class BoardStyle : Look { Honey, Walnut, Ice, Rose, Mint, Lilac, Neon, Crystal }
 
 /** Who makes the first move against the CPU */
 enum class Starter { You, Cpu, Turns }
