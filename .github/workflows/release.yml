@@ -130,7 +130,7 @@ jobs:
       AGC_APP_ID: '120296817'
       APK: BeadsLeads-${{ needs.version.outputs.version }}.apk
     steps:
-      # The script and the "What's new" texts, as they are in the release
+      # The script and the store listings, as they are in the release
       - uses: actions/checkout@v7
 
       # The very file on the GitHub release, not another build of it
