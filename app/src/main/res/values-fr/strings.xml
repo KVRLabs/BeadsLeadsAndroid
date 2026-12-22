@@ -304,6 +304,9 @@
     <string name="ad_privacy">CONFIDENTIALITÉ DES PUBS</string>
     <string name="ad_privacy_note">Change ce que tu as accepté pour les pubs et tes données.</string>
     <string name="ad_privacy_choices">MES CHOIX</string>
+    <string name="privacy_policy">POLITIQUE DE CONFIDENTIALITÉ</string>
+    <!-- The policy's page in this language -->
+    <string name="privacy_policy_url">https://kvrlabs.github.io/BeadsLeadsAndroid/fr/privacy/</string>
     <string name="remove_ads">RETIRER LES PUBS</string>
     <string name="remove_ads_note">Plus de pubs entre les parties. Les pubs pour annuler ou pour un indice restent ton choix.</string>
     <string name="restore_purchase">RESTAURER L\'ACHAT</string>

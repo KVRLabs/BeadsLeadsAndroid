@@ -313,6 +313,9 @@
     <string name="ad_privacy">خصوصية الإعلانات</string>
     <string name="ad_privacy_note">غيّر ما وافقت عليه بشأن الإعلانات وبياناتك.</string>
     <string name="ad_privacy_choices">خيارات الخصوصية</string>
+    <string name="privacy_policy">سياسة الخصوصية</string>
+    <!-- The policy's page in this language -->
+    <string name="privacy_policy_url">https://kvrlabs.github.io/BeadsLeadsAndroid/ar/privacy/</string>
     <string name="remove_ads">إزالة الإعلانات</string>
     <string name="remove_ads_note">لا مزيد من الإعلانات بين الجولات. إعلانات التراجع والتلميح تبقى باختيارك.</string>
     <string name="restore_purchase">استعادة الشراء</string>
