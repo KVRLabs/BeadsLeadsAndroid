@@ -49,17 +49,19 @@ android {
     // dependencies under <store>Implementation. The same code and look everywhere else.
     flavorDimensions += "store"
     productFlavors {
-        // Google Play: AdMob
+        // Google Play: AdMob and Play Billing
         create("play") {
             dimension = "store"
             buildConfigField("String", "REWARDED_AD", "\"${buildSetting("ADMOB_REWARDED")}\"")
             buildConfigField("String", "INTERSTITIAL_AD", "\"${buildSetting("ADMOB_INTERSTITIAL")}\"")
+            buildConfigField("String", "REMOVE_ADS", "\"${buildSetting("PLAY_REMOVE_ADS")}\"")
         }
-        // AppGallery, for phones without Google's services: Huawei's Ads Kit
+        // AppGallery, for phones without Google's services: Huawei's Ads Kit and IAP
         create("appgallery") {
             dimension = "store"
             buildConfigField("String", "REWARDED_AD", "\"${buildSetting("HUAWEI_REWARDED")}\"")
             buildConfigField("String", "INTERSTITIAL_AD", "\"${buildSetting("HUAWEI_INTERSTITIAL")}\"")
+            buildConfigField("String", "REMOVE_ADS", "\"${buildSetting("HUAWEI_REMOVE_ADS")}\"")
             proguardFile("proguard-huawei.pro")
         }
         // The APK on GitHub releases and the website: no ads, and nothing to buy
@@ -132,9 +134,11 @@ dependencies {
     testImplementation(libs.robolectric)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 
-    // Each store's ad network, in its build only
+    // Each store's ad network and purchases, in its build only
     "playImplementation"(libs.play.ads)
     "playImplementation"(libs.play.ump)
     "playImplementation"(libs.play.review)
+    "playImplementation"(libs.play.billing)
     "appgalleryImplementation"(libs.huawei.ads)
+    "appgalleryImplementation"(libs.huawei.iap)
 }

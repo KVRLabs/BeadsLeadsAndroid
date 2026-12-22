@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kvrae.beadsleads.R
 import com.kvrae.beadsleads.domain.ads.Ads
+import com.kvrae.beadsleads.domain.ads.Buying
 import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.presentation.components.ButtonSize
 import com.kvrae.beadsleads.presentation.components.CandyButton
@@ -67,9 +68,9 @@ class PretendAds : Ads, Purchases {
 
     override val available = true
 
-    override suspend fun removeAds(): Boolean {
+    override suspend fun removeAds(): Buying {
         bought = true
-        return true
+        return Buying.Paid
     }
 
     override suspend fun owned() = bought

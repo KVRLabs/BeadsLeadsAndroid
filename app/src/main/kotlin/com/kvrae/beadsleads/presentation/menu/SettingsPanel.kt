@@ -193,6 +193,7 @@ private fun AdRemovalTile(i: Int, state: MenuState, send: (MenuIntent) -> Unit) 
         Note(stringResource(R.string.remove_ads_note), align = TextAlign.Start)
         val note = when (state.purchaseNote) {
             PurchaseNote.Failed -> R.string.purchase_failed
+            PurchaseNote.Pending -> R.string.purchase_pending
             PurchaseNote.NothingToRestore -> R.string.nothing_to_restore
             null -> null
         }

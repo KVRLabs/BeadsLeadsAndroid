@@ -2,6 +2,7 @@ package com.kvrae.beadsleads.presentation
 
 import com.kvrae.beadsleads.domain.ads.AdPacing
 import com.kvrae.beadsleads.domain.ads.Ads
+import com.kvrae.beadsleads.domain.ads.Buying
 import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.domain.model.Achievement
 import com.kvrae.beadsleads.domain.rating.Rating
@@ -102,8 +103,8 @@ class FakeShop : ShopRepository {
     override suspend fun atLeast(look: Look, count: Int) = watched.update { it + (look to maxOf(it[look] ?: 0, count)) }
 }
 
-class FakePurchases(override val available: Boolean = true, var pays: Boolean = true, var owns: Boolean = false) : Purchases {
-    override suspend fun removeAds() = pays.also { if (it) owns = true }
+class FakePurchases(override val available: Boolean = true, var answer: Buying = Buying.Paid, var owns: Boolean = false) : Purchases {
+    override suspend fun removeAds() = answer.also { if (it == Buying.Paid) owns = true }
     override suspend fun owned() = owns
 }
 

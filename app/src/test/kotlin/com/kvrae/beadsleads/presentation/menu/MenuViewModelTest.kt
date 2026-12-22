@@ -22,6 +22,7 @@ import com.kvrae.beadsleads.domain.usecase.FindPuzzle
 import com.kvrae.beadsleads.domain.usecase.UnlockAchievements
 import com.kvrae.beadsleads.presentation.FakeAchievements
 import com.kvrae.beadsleads.presentation.FakeAdPacing
+import com.kvrae.beadsleads.domain.ads.Buying
 import com.kvrae.beadsleads.presentation.FakePurchases
 import com.kvrae.beadsleads.presentation.FakeGames
 import com.kvrae.beadsleads.presentation.FakePuzzles
@@ -312,13 +313,18 @@ class MenuViewModelTest {
     }
 
     @Test
-    fun `buying remove ads takes them away, and a refusal says so`() = runTest(main.dispatcher) {
-        purchases.pays = false
+    fun `buying remove ads takes them away, and a refusal or a pending payment says so`() = runTest(main.dispatcher) {
+        purchases.answer = Buying.No
         vm.send(MenuIntent.RemoveAds)
         runCurrent()
         assertEquals(PurchaseNote.Failed, vm.state.value.purchaseNote)
         assertFalse(adPacing.pacing.value.adFree)
-        purchases.pays = true
+        purchases.answer = Buying.Pending
+        vm.send(MenuIntent.RemoveAds)
+        runCurrent()
+        assertEquals(PurchaseNote.Pending, vm.state.value.purchaseNote)
+        assertFalse(adPacing.pacing.value.adFree)
+        purchases.answer = Buying.Paid
         vm.send(MenuIntent.RemoveAds)
         runCurrent()
         assertTrue(adPacing.pacing.value.adFree)
