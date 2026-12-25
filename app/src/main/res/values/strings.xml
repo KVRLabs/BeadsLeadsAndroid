@@ -317,6 +317,9 @@
     <string name="ad_privacy">AD PRIVACY</string>
     <string name="ad_privacy_note">Change what you agreed to about the ads and your data.</string>
     <string name="ad_privacy_choices">PRIVACY CHOICES</string>
+    <string name="privacy_policy">PRIVACY POLICY</string>
+    <!-- The policy's page in this language -->
+    <string name="privacy_policy_url">https://kvrlabs.github.io/BeadsLeadsAndroid/privacy/</string>
     <string name="remove_ads">REMOVE ADS</string>
     <string name="remove_ads_note">No more ads between games. Ads for an undo or a hint stay your choice.</string>
     <string name="restore_purchase">RESTORE PURCHASE</string>

@@ -25,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Policy
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Restore
@@ -42,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -144,7 +146,21 @@ private fun GeneralTab(state: MenuState, send: (MenuIntent) -> Unit) {
                     CandyButton(stringResource(R.string.ad_privacy_choices), { send(MenuIntent.AdPrivacy) }, Modifier.fillMaxWidth(), Tone.Cream, ButtonSize.Small, Icons.Rounded.PrivacyTip)
                 }
             }
+            PolicyButton(6)
         },
+    )
+}
+
+/** Google Play wants the policy linked in the game itself, not only on its store page */
+@Composable
+private fun PolicyButton(i: Int) {
+    val browser = LocalUriHandler.current
+    val url = stringResource(R.string.privacy_policy_url)
+    CandyButton(
+        stringResource(R.string.privacy_policy),
+        // It throws on a phone with no browser
+        { runCatching { browser.openUri(url) } },
+        Modifier.fillMaxWidth().enter(i), Tone.Cream, ButtonSize.Small, Icons.Rounded.Policy,
     )
 }
 
