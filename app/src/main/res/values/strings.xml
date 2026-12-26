@@ -325,6 +325,7 @@
     <string name="restore_purchase">RESTORE PURCHASE</string>
     <string name="ads_removed">Ads removed. Thank you!</string>
     <string name="purchase_failed">The purchase didn\'t go through.</string>
+    <string name="purchase_pending">The payment is still pending. Once it\'s through, start the game again or tap Restore purchase.</string>
     <string name="nothing_to_restore">No purchase to restore on this account.</string>
     <!-- Debug builds only: where an ad would play -->
     <string name="pretend_ad" translatable="false">Pretend ad</string>

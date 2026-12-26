@@ -72,7 +72,7 @@ data class MenuState(
     fun inUse(look: Look) = look == settings.beadColors || look == settings.board || look == settings.background
 }
 
-enum class PurchaseNote { Failed, NothingToRestore }
+enum class PurchaseNote { Failed, Pending, NothingToRestore }
 
 /** What came of the last ad for [look] */
 data class ShopNote(val look: Look, val kind: Kind) {

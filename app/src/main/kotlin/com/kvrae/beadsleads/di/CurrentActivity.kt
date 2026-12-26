@@ -10,12 +10,15 @@ internal class CurrentActivity(application: Application) {
     private var resumed = WeakReference<Activity>(null)
     private val waiting = mutableListOf<(Activity) -> Unit>()
 
+    private var eachResume: ((Activity) -> Unit)? = null
+
     val now: Activity? get() = resumed.get()?.takeUnless { it.isFinishing || it.isDestroyed }
 
     init {
         application.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
             override fun onActivityResumed(activity: Activity) {
                 resumed = WeakReference(activity)
+                eachResume?.invoke(activity)
                 waiting.toList().also { waiting.clear() }.forEach { it(activity) }
             }
             override fun onActivityPaused(activity: Activity) = Unit
@@ -27,6 +30,11 @@ internal class CurrentActivity(application: Application) {
                 if (resumed.get() === activity) resumed.clear()
             }
         })
+    }
+
+    /** [block] each time an activity comes on screen. One at a time: a later call takes the place of an earlier one. */
+    fun onEachResume(block: (Activity) -> Unit) {
+        eachResume = block
     }
 
     /** [block] with the activity on screen: now, or as soon as there is one */

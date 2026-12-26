@@ -14,6 +14,8 @@ playAds = "25.2.0"
 ump = "4.0.0"
 huaweiAds = "13.4.92.300"
 playReview = "2.0.2"
+playBilling = "9.2.1"
+huaweiIap = "6.16.6.306"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
@@ -35,6 +37,8 @@ play-ads = { module = "com.google.android.gms:play-services-ads", version.ref = 
 play-ump = { module = "com.google.android.ump:user-messaging-platform", version.ref = "ump" }
 huawei-ads = { module = "com.huawei.hms:ads-lite", version.ref = "huaweiAds" }
 play-review = { module = "com.google.android.play:review", version.ref = "playReview" }
+play-billing = { module = "com.android.billingclient:billing", version.ref = "playBilling" }
+huawei-iap = { module = "com.huawei.hms:iap", version.ref = "huaweiIap" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

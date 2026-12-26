@@ -2,6 +2,14 @@
 
 # BeadsLeads
 
+[![Download on HUAWEI AppGallery](https://img.shields.io/badge/HUAWEI_AppGallery-Download-C7000B?style=for-the-badge&logo=huawei&logoColor=white)](https://appgallery.huawei.com/app/C120296817)
+![Google Play: coming soon](https://img.shields.io/badge/Google_Play-Coming_soon-5F6368?style=for-the-badge&logo=googleplay&logoColor=white)
+
+[![Android build](https://img.shields.io/github/actions/workflow/status/KVRLabs/BeadsLeadsAndroid/android.yml?branch=develop&label=build)](https://github.com/KVRLabs/BeadsLeadsAndroid/actions/workflows/android.yml)
+[![Latest release](https://img.shields.io/github/v/release/KVRLabs/BeadsLeadsAndroid?label=release)](https://github.com/KVRLabs/BeadsLeadsAndroid/releases/latest)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache_2.0-blue)](LICENSE)
+![Android 8.0 and up](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+
 A quick strategy board game for Android: three beads each, get them in a line before the other player does.
 This is the native rewrite, in Kotlin and Jetpack Compose, of the [Unity game](https://github.com/KvRae/Beads-Leads).
 
@@ -70,15 +78,15 @@ other store's:
 
 | Flavor | Where it goes | Ads and "Remove ads" |
 | --- | --- | --- |
-| `play` | Google Play | AdMob, with Google's consent form; Play Billing to come |
-| `appgallery` | AppGallery | Huawei Ads Kit, ads that aren't personalized; IAP to come |
+| `play` | Google Play | AdMob, with Google's consent form, and Play Billing |
+| `appgallery` | AppGallery | Huawei Ads Kit, ads that aren't personalized, and Huawei's IAP |
 | `github` | GitHub releases and the website | none |
 
 What a store brings is in `src/<flavor>/.../di/ThisStore.kt`, and its libraries under `<flavor>Implementation`. The
 game only knows `Ads` and `Purchases` in `:domain`: rewarded ads end the wait for an undo or a hint, and an ad
 between games comes rarely (`AdPacing`). In the shop, a few ads unlock a look: the animated ones only that way, the
-others sooner than their achievement would (`Shop.kt`). The GitHub build's debug build plays pretend ads, and every
-debug build pretends to sell "Remove ads", to try each place.
+others sooner than their achievement would (`Shop.kt`). The GitHub build's debug build plays pretend ads, and a debug
+build without the store's product (below) pretends to sell "Remove ads", to try each place.
 
 Debug builds of `play` and `appgallery` show the networks' test ads. Release builds need the real ad units, as Gradle
 properties (in `~/.gradle/gradle.properties`) or environment variables; without them a release build shows no ads:
@@ -88,6 +96,8 @@ properties (in `~/.gradle/gradle.properties`) or environment variables; without 
 | `ADMOB_APP_ID` | AdMob's app, `ca-app-pub-…~…` |
 | `ADMOB_REWARDED`, `ADMOB_INTERSTITIAL` | AdMob's two ad units, `ca-app-pub-…/…` |
 | `HUAWEI_REWARDED`, `HUAWEI_INTERSTITIAL` | Huawei's two ad slots |
+| `PLAY_REMOVE_ADS` | The ID of "Remove ads" in Play Console, a one-time product |
+| `HUAWEI_REMOVE_ADS` | The ID of "Remove ads" in AppGallery Connect, a non-consumable product |
 | `RATING_PROMPT` | `true` turns on the store's card to rate the game, in any build type |
 
 With `RATING_PROMPT=true`, a win against the bot can bring up Google Play's in-app review or AppGallery's in-app
@@ -95,7 +105,8 @@ comments: not before 5 wins, at most 3 times, 60 days apart (`RatingPacing`). Th
 really shows, and only for an install that came from it. The GitHub build never asks.
 
 The release workflow builds `githubRelease` for the GitHub release and `appgalleryRelease` for AppGallery, with
-Huawei's ad slots from the repository's variables `HUAWEI_REWARDED` and `HUAWEI_INTERSTITIAL`.
+Huawei's ad slots and "Remove ads" from the repository's variables `HUAWEI_REWARDED`, `HUAWEI_INTERSTITIAL` and
+`HUAWEI_REMOVE_ADS`. A build without the last one shows ads but doesn't sell "Remove ads".
 
 ## The website
 

@@ -28,8 +28,9 @@ jobs:
 
       # The tests and lint once, on the GitHub build: the game is the same in every store's. Then every store's
       # debug build, so none stops compiling. --continue: one failing check doesn't hide the others.
+      # Three builds with the stores' libraries need more memory than gradle.properties gives a developer's machine.
       - name: Test, lint and build
-        run: ./gradlew :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest lintGithubDebug :app:assembleDebug --continue
+        run: ./gradlew '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest lintGithubDebug :app:assembleDebug --continue
 
       - name: Keep the reports of a failed run
         if: failure()

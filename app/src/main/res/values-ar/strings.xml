@@ -321,5 +321,6 @@
     <string name="restore_purchase">استعادة الشراء</string>
     <string name="ads_removed">أُزيلت الإعلانات. شكرًا لك!</string>
     <string name="purchase_failed">لم تكتمل عملية الشراء.</string>
+    <string name="purchase_pending">الدفع ما زال معلّقًا. بعد اكتماله، أعد تشغيل اللعبة أو اضغط على استعادة الشراء.</string>
     <string name="nothing_to_restore">لا يوجد شراء لاستعادته على هذا الحساب.</string>
 </resources>

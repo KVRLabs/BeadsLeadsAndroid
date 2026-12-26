@@ -312,5 +312,6 @@
     <string name="restore_purchase">RESTAURER L\'ACHAT</string>
     <string name="ads_removed">Pubs retirées. Merci !</string>
     <string name="purchase_failed">L\'achat n\'a pas abouti.</string>
+    <string name="purchase_pending">Le paiement est encore en attente. Une fois validé, relance le jeu ou touche Restaurer l\'achat.</string>
     <string name="nothing_to_restore">Aucun achat à restaurer sur ce compte.</string>
 </resources>

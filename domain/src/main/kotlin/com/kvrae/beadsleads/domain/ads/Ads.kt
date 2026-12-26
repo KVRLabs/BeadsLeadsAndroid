@@ -35,13 +35,16 @@ object NoAds : Ads {
     override suspend fun interstitial() = Unit
 }
 
+/** How buying ended: paid for, still to be paid (in cash at a shop, for one), or not bought */
+enum class Buying { Paid, Pending, No }
+
 /** Buying "Remove ads" from the store the app came from */
 interface Purchases {
     /** The store sells it here: false in a build without one */
     val available: Boolean
 
-    /** Asks the store to buy it. True once it is paid for. */
-    suspend fun removeAds(): Boolean
+    /** Asks the store to buy it, and says how that ended */
+    suspend fun removeAds(): Buying
 
     /** Whether it was bought before, on this account: after a new install, or on another phone */
     suspend fun owned(): Boolean
@@ -49,6 +52,6 @@ interface Purchases {
 
 object NoPurchases : Purchases {
     override val available = false
-    override suspend fun removeAds() = false
+    override suspend fun removeAds() = Buying.No
     override suspend fun owned() = false
 }

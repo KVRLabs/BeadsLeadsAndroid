@@ -2,6 +2,7 @@ package com.kvrae.beadsleads.presentation.menu
 
 import androidx.lifecycle.viewModelScope
 import com.kvrae.beadsleads.domain.ads.Ads
+import com.kvrae.beadsleads.domain.ads.Buying
 import com.kvrae.beadsleads.domain.ads.Purchases
 import com.kvrae.beadsleads.domain.game.Level
 import com.kvrae.beadsleads.domain.game.Mode
@@ -115,8 +116,14 @@ class MenuViewModel(
                 is Background -> send(MenuIntent.SetBackground(look))
             }
             MenuIntent.AdPrivacy -> viewModelScope.launch { rewards.showPrivacyOptions() }
-            MenuIntent.RemoveAds -> ask(PurchaseNote.Failed) { purchases.removeAds() }
-            MenuIntent.RestorePurchase -> ask(PurchaseNote.NothingToRestore) { purchases.owned() }
+            MenuIntent.RemoveAds -> ask {
+                when (purchases.removeAds()) {
+                    Buying.Paid -> null
+                    Buying.Pending -> PurchaseNote.Pending
+                    Buying.No -> PurchaseNote.Failed
+                }
+            }
+            MenuIntent.RestorePurchase -> ask { PurchaseNote.NothingToRestore.takeUnless { purchases.owned() } }
         }
     }
 
@@ -132,14 +139,14 @@ class MenuViewModel(
         }
     }
 
-    /** The store's answer: ads gone once it's yes, [no] to say otherwise */
-    private fun ask(no: PurchaseNote, store: suspend () -> Boolean) {
+    /** The store's answer: ads gone if [store] has nothing to say, or its note */
+    private fun ask(store: suspend () -> PurchaseNote?) {
         if (!purchases.available || now.adFree || now.buying) return
         reduce { copy(buying = true, purchaseNote = null) }
         viewModelScope.launch {
-            val yes = store()
-            if (yes) setAdFree()
-            reduce { copy(buying = false, purchaseNote = no.takeUnless { yes }) }
+            val note = store()
+            if (note == null) setAdFree()
+            reduce { copy(buying = false, purchaseNote = note) }
         }
     }
 

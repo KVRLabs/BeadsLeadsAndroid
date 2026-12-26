@@ -103,10 +103,13 @@ jobs:
         env:
           HUAWEI_REWARDED: ${{ vars.HUAWEI_REWARDED }}
           HUAWEI_INTERSTITIAL: ${{ vars.HUAWEI_INTERSTITIAL }}
+          HUAWEI_REMOVE_ADS: ${{ vars.HUAWEI_REMOVE_ADS }}
           RATING_PROMPT: ${{ vars.RATING_PROMPT }}
         run: |
           [[ -n $HUAWEI_REWARDED && -n $HUAWEI_INTERSTITIAL ]] || echo "::warning::No Huawei ad units: AppGallery's APK will show no ads"
-          ./gradlew :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:assembleAppgalleryRelease
+          [[ -n $HUAWEI_REMOVE_ADS ]] || echo "::warning::No HUAWEI_REMOVE_ADS: AppGallery's APK won't sell Remove ads"
+          # More memory than gradle.properties gives a developer's machine: see android.yml
+          ./gradlew '-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8' :domain:test :data:testDebugUnitTest :app:testGithubDebugUnitTest :app:assembleGithubRelease :app:assembleAppgalleryRelease
           cp app/build/outputs/apk/github/release/app-github-release.apk "$APK"
           cp app/build/outputs/apk/appgallery/release/app-appgallery-release.apk "$APPGALLERY_APK"
 
